@@ -27,11 +27,13 @@ public class AuthController {
     private final AuthService auth;
     private final TokenService tokens;
     private final MemberService members;
+    private final com.assetflow.auth.service.DemoService demo;
 
-    public AuthController(AuthService auth, TokenService tokens, MemberService members) {
+    public AuthController(AuthService auth, TokenService tokens, MemberService members, com.assetflow.auth.service.DemoService demo) {
         this.auth = auth;
         this.tokens = tokens;
         this.members = members;
+        this.demo = demo;
     }
 
     @GetMapping("/csrf")
@@ -39,6 +41,12 @@ public class AuthController {
         // Spring Security가 요청에 연결한 CSRF 토큰이다. JWT와 목적·수명이 다른 값이다.
         // 기본 요청 핸들러가 마스킹한 값을 FE에 주며 이후 변경 요청의 헤더로 돌려받는다.
         return Map.of("token", token.getToken(), "headerName", token.getHeaderName());
+    }
+
+    @PostMapping("/demo")
+    public ResponseEntity<MemberResponse> demo() {
+        MemberResponse member = demo.create();
+        return ResponseEntity.status(201).header(HttpHeaders.SET_COOKIE, tokens.loginCookie(member.id()).toString()).body(member);
     }
 
     @PostMapping("/register")

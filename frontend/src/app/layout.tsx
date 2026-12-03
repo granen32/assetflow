@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./ledger.css";
 
 export const metadata: Metadata = {
   title: "AssetFlow — 나의 자산 관리",

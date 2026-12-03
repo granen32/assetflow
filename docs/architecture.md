@@ -1,5 +1,12 @@
 # 아키텍처 이해하기
 
+## 포트폴리오 구현 현황
+- AccountService는 BalanceService의 원장 집계로 현재 잔액을 응답한다. 초기 잔액은 덮어쓰지 않는다.
+- FinancialTransactionService는 소유권·목록 조회, LedgerService는 등록·수정·이체와 계좌 잠금, OperationService는 성공 요청 중복 방지를 담당한다.
+- SummaryService는 한국 시간의 월 경계로 일반 수입·지출을 집계한다. 이체는 총수입·지출에 포함하지 않는다.
+- FE TransactionWorkspace는 거래·이체·요약 UI, lib/api.ts는 API 계약, lib/money.ts는 십진 금액 처리를 담당한다.
+- 아래 '첫 주'와 '인증 구현' 설명은 초기 설계의 배경이다. 현재 API 계약은 api-contract.md가 기준이다.
+
 ## 왜 모듈형 모놀리스인가?
 초기에 서버를 여러 개로 나누면 배포·통신·관측 비용이 커진다. 따라서 하나의 Spring Boot 서버에 기능별 패키지를 두고, 나중에 기능 경계를 분리할 수 있도록 한다.
 

@@ -1,4 +1,29 @@
-# 인증 기능 구현 계획
+# 포트폴리오 완성 계획
+
+## 현재 목표 (2026-12-03)
+
+사용자 요청에 따라 백엔드 직접 타이핑 학습에서 자동 구현으로 전환한다. 실제 은행·결제 연동은 제외한다. 아래 이전 기록은 당시 검증의 이력이다.
+
+1. 거래 등록·수정·이체·잔액·월별 요약: 소유권, 소수 2자리, 잔액 부족, 동시 요청, 중복 요청 검증.
+2. FE 거래·요약 API 연동과 독립 가상 계정·샘플 데이터를 제공하는 데모 구현.
+3. 컨테이너, 환경변수, 상태 확인, CI, 배포·백업·복구 안내와 README 정리.
+4. 로컬 검증 후 GitHub 대상과 배포 계정·예산 확인. 외부 업로드·유료 리소스 생성은 아직 수행하지 않는다.
+
+정책: 금액은 문자열, KRW 소수 2자리, 초기 잔액+거래 합산. 모든 쓰기는 계좌 ID 오름차순 잠금. 수정 버전 검사, 이체 수정은 계좌 고정·금액/일시/메모만. requestId와 내용 해시·최초 응답을 저장하며 다른 내용으로 재사용하면 409. 기존 migration은 유지하고 V4부터 추가한다.
+
+현재: 거래·FE·요약·데모 구현, H2 23개/실제 PostgreSQL 거래8개, FE 검사·금액2개, 컨테이너·브라우저 핵심 흐름 검증 완료. 문서·Dockerfile·CI 준비. 취약점 수정 lockfile로 컨테이너 최종 재빌드·교체 완료.
+
+남은 외부 단계: 사용자는 기존 granen32/assetflow 유지·이력 검토 우선·완전 무료를 선택했다. Vercel Hobby + Render Free + Neon Free를 후보로 정리했고 render.yaml과 frontend/vercel.json을 준비했다. docs/git-history-review.md에 이력 처리안을 정리했다. 계정 연결 후 시험 배포, HTTPS 쿠키·백업/복구·실제 공개 URL 검증이 필요하다. 이력 재작성·force push·외부 배포는 아직 수행하지 않는다.
+
+### 외부 준비 진행 (2026-12-03 후속)
+- 검토용 복제본에서만 과거 개인 경로/참고 링크와 backend/bin27개를 제거했다. GitHub Settings/Emails에서 실제 noreply 주소를 확인해 후속 검토본의 작성자/커미터에 적용했다. 현재 파일116개·이력191개 검사 탐지0, 스냅샷 SHA256 일치, 원본 HEAD/index/status 보존을 확인했다. 이 기록을 포함한 최종 후보는 다시 생성해 확인한다.
+- Neon 연결 및 Granen 조직 Free 플랜 확인 후 Singapore/PG16의 assetflow-portfolio 프로젝트를 생성했다. 기본 production 브랜치, assetflow DB, 0.25CU, 테이블0 상태를 확인했다. 무료 계정에서 휴면 시간 수정이 거절되어 기본 설정을 사용했다. 자격증명은 공개 파일에 저장하지 않았다.
+- Render 연결 확인. 배포할 My Workspace를 사용자에게 선택 요청했으며 서비스는 만들지 않았다.
+- Vercel 연결과 granen32's projects 팀의 Hobby 플랜을 확인했다. singglestack은 이 팀 안의 프로젝트이며 별도 GitHub 저장소 granen32/singglestack에 연결돼 있다. 사용자는 singglestack을 유지하고 AssetFlow용 프로젝트를 별도로 만드는 것을 선택했다. GitHub 조직 이전은 수행하지 않았다.
+- Vercel 도구의 새 프로젝트 생성은403으로 거절됐고 설치된 CLI는 없었다. Vercel 화면에서 빈 프로젝트를 생성했다. assetflow 이름이 이미 사용 중이라 assetflow-portfolio로 저장했다. 프로젝트 ID는 비공개 배포 상태 파일에 기록했다. Next.js, Root Directory=frontend, npm ci, npm run build, Node22.x를 저장하고 새로고침 후 확인했다. Git 연결·API_ORIGIN·실제 앱 배포는 아직 없다.
+- 연결 도구에서 새 Vercel 프로젝트 ID를 조회하면404인 반면 화면에서는 생성·설정 저장을 확인했다. 권한/조회 범위의 차이는 미해결이다. 마지막 화면 정리 시 Chrome 확장 업데이트 안내가 나와 이후 브라우저 조작은 중단했다. 반복 생성·재인증으로 해결됐다고 가정하지 않는다.
+- Neon 연결 후 기존 assetflow-portfolio 프로젝트(Singapore/PG16/0.25CU)와 assetflow DB의 테이블0 상태를 다시 확인했다. 중복 프로젝트·스키마·자격증명 파일은 만들지 않았다. 현재 공개 파일 검사116개에서 탐지0, staged/unstaged diff 공백 검사 통과.
+- 다음: 최종 후보 갱신·검사 → 원격 main 교체 범위와 Render My Workspace 선택 확인 → 명시적 동의 후 GitHub 반영 → CI 확인 → 무료 BE/DB·FE 연결과 공개 URL 검증. 유료 업그레이드·삭제·force push는 아직 수행하지 않았다.
 
 ## 공개용 정리 (2026-11-09)
 

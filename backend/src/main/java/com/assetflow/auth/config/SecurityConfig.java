@@ -64,7 +64,7 @@ public class SecurityConfig {
             // 만료된 쿠키가 있어도 재로그인·로그아웃과 CSRF 토큰 발급은 가능해야 한다.
             String path = request.getRequestURI();
             if (path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/register")
-                    || path.equals("/api/v1/auth/csrf") || path.equals("/api/v1/auth/logout")) return null;
+                    || path.equals("/api/v1/auth/csrf") || path.equals("/api/v1/auth/logout") || path.equals("/api/v1/auth/demo")) return null;
             if (request.getCookies() != null) {
                 for (Cookie cookie : request.getCookies()) {
                     if (cookie.getName().equals(TokenService.COOKIE_NAME)) return cookie.getValue();
@@ -84,11 +84,20 @@ public class SecurityConfig {
         // 인증 상태를 서버 HTTP 세션에 보관하지 않는다. 요청마다 JWT를 다시 검증한다.
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
-                .csrf(config -> config.csrfTokenRepository(csrf))
+                .csrf(config -> config.csrfTokenRepository(csrf)
+                        .withObjectPostProcessor(new org.springframework.security.config.ObjectPostProcessor<org.springframework.security.web.csrf.CsrfFilter>() {
+                            @Override
+                            public <O extends org.springframework.security.web.csrf.CsrfFilter> O postProcess(O filter) {
+                                // Resource Server가 추가하는 토큰 요청 예외를 제거한다.
+                                // 토큰을 쿠키에서 읽으므로 로그인된 변경 요청도 CSRF 검증이 필수다.
+                                filter.setRequireCsrfProtectionMatcher(org.springframework.security.web.csrf.CsrfFilter.DEFAULT_CSRF_MATCHER);
+                                return filter;
+                            }
+                        }))
                 // permitAll은 로그인 요구를 풀 뿐 CSRF 검증까지 해제하지는 않는다.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/demo").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors

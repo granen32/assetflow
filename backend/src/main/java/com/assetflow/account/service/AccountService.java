@@ -18,10 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
     private final AccountRepository accounts;
     private final MemberRepository members;
+    private final com.assetflow.transaction.service.BalanceService balances;
 
-    public AccountService(AccountRepository accounts, MemberRepository members) {
+    public AccountService(AccountRepository accounts, MemberRepository members, com.assetflow.transaction.service.BalanceService balances) {
         this.accounts = accounts;
         this.members = members;
+        this.balances = balances;
     }
 
     @Transactional
@@ -34,17 +36,19 @@ public class AccountService {
         return AccountResponse.from(accounts.save(account));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<AccountResponse> list(Long memberId) {
+        // 여러 계좌를 집계하는 동안 이체가 commit돼도 같은 스냅샷을 사용한다.
         // readOnly는 조회 의도를 나타내고 JPA 최적화에 쓰인다. DB 쓰기를 막는 권한 설정은 아니다.
         // 트랜잭션 안에서 Entity를 DTO로 변환해 HTTP 직렬화가 지연 로딩에 의존하지 않게 한다.
         return accounts.findAllByMemberIdOrderByIdDesc(memberId).stream()
-                .map(AccountResponse::from).toList();
+                .map(account -> AccountResponse.from(account, balances.balance(account))).toList();
     }
 
     @Transactional(readOnly = true)
     public AccountResponse get(Long memberId, Long accountId) {
-        return AccountResponse.from(findOwnedAccount(memberId, accountId));
+        Account account = findOwnedAccount(memberId, accountId);
+        return AccountResponse.from(account, balances.balance(account));
     }
 
     @Transactional
@@ -53,7 +57,7 @@ public class AccountService {
         // 조회한 엔티티는 영속성 컨텍스트가 관리한다. 변경 감지로 flush 시 UPDATE가 실행되므로
         // 이 메서드에서는 변경 후 repository.save를 다시 호출하지 않는다.
         account.rename(request.name());
-        return AccountResponse.from(account);
+        return AccountResponse.from(account, balances.balance(account));
     }
 
     private Account findOwnedAccount(Long memberId, Long accountId) {

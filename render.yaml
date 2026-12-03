@@ -1,0 +1,31 @@
+# 배포 준비용 설정. 계정 연결과 실제 생성은 아직 수행하지 않았다.
+services:
+  - type: web
+    name: assetflow-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SERVER_ADDRESS
+        value: 0.0.0.0
+      - key: AUTH_COOKIE_SECURE
+        value: 'true'
+      - key: DEMO_ENABLED
+        value: 'true'
+      - key: DB_POOL_SIZE
+        value: '3'
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false

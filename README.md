@@ -1,103 +1,67 @@
-# AssetFlow — Full-stack Personal Finance SaaS
+# AssetFlow
+로그인한 사용자의 가상 계좌·수입·지출·이체를 관리하는 풀스택 포트폴리오입니다. 실제 은행·결제와 연결되지 않습니다.
 
-개인 자산 관리 서비스를 만들면서 **Java/Spring Boot + Next.js + Codex Harness**를 학습하는 프로젝트입니다.
+## 주요 기능
+- JWT HttpOnly 쿠키, BCrypt, 모든 변경 요청의 CSRF 검증
+- 계좌 생성·이름 변경, 초기 잔액과 거래를 합산한 현재 잔액
+- 수입·지출 등록·수정, 두 계좌 이체·동시 수정, 페이지 목록
+- 잔액 부족 거절, 계좌 잠금, 버전 충돌 검사, 성공 요청의 중복 실행 방지
+- 월별 수입·지출·순수입(Asia/Seoul), 이체 제외
+- 방문자별 독립 가상 계정과 샘플 데이터를 만드는 데모 체험
 
-## 현재 구현 (Phase 1)
-- **FE**: 대시보드, 회원가입·로그인·로그아웃·로그인 복원, 계좌 등록·목록·잔액 요약, 로딩/오류 UI
-- **BE**: Spring Security/JWT/CSRF, BCrypt, 인증 회원별 계좌 생성·목록·상세·이름 변경, JPA, Flyway, 단위/인증 통합 테스트
-- **Harness**: `AGENTS.md`, FE/BE/API 계약별 Skill 5개, 설계 기록
-
-> 로컬 학습용 프로젝트입니다. 인증은 구현했지만 외부 배포 전 보안 검토가 남아 있습니다. 잔액은 초기 잔액이며 거래 집계는 아직 없습니다. 기존 비밀번호 없는 학습 회원은 로그인할 수 없으므로 새 이메일로 가입합니다.
-
-## 폴더 구성
-
+## 구조
 ```text
-assetflow/
-├── frontend/          # Next.js + TypeScript
-├── backend/           # Java 21 + Spring Boot
-├── docs/              # 설계와 API 계약
-├── .agents/skills/    # Harness 작업 절차
-├── AGENTS.md          # AI 개발 규칙
-└── compose.yaml       # PostgreSQL
+Browser → Next.js /api proxy → Spring Boot → PostgreSQL
+frontend/   Next.js App Router · TypeScript · React
+backend/    Java 21 · Spring Boot 3.5 · JPA · Flyway
+docs/       API 계약 · 설계 결정 · 검증 · 배포 안내
 ```
 
-## 준비물
+금액은 Java BigDecimal / DB NUMERIC(19,2) / JSON 문자열이며 FE는 BigInt 최소 단위로 합산합니다. 거래 소유자는 JWT의 회원 ID와 계좌 소유자로 확인합니다. 서비스가 계좌를 ID 오름차순으로 잠근 상태에서 잔액 검사와 거래 저장을 수행합니다. 이체 두 건과 요청 기록은 하나의 트랜잭션으로 commit/rollback합니다.
 
-공개 저장소로 올리기 전에는 [공개 준비 안내](docs/public-release.md)에 따라 현재 파일과 Git 이력을 검사합니다. 기존 원격 저장소를 재생성해도 로컬 이력은 남습니다.
-- JDK 21
-- Gradle 전역 설치 불필요 (프로젝트의 Gradle Wrapper 사용)
-- Node.js 20.9+ (권장: 22 LTS 이상)
-- Docker Desktop
+## 로컬 실행
+필요 도구: JDK 21, Node.js 22.6 이상(권장 22 LTS), Docker. Gradle은 Wrapper를 사용합니다.
 
-## 로컬 실행 (터미널 3개)
-
+1. 루트에서 `docker compose up -d`로 PostgreSQL을 실행합니다.
+2. 별도 PowerShell에서 백엔드를 실행합니다.
 ```powershell
-# 1. 프로젝트 루트에서 DB 실행
-docker compose up -d
-
-# 2. 별도 PowerShell에서 JWT 비밀 키 설정 후 백엔드 실행
-# 키를 출력하거나 커밋하지 않는다. 실행 터미널에만 설정된다.
-$jwtBytes = New-Object byte[] 48
-$jwtRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$jwtRandom.GetBytes($jwtBytes)
-$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
-$jwtRandom.Dispose()
+$taskKey = New-Object byte[] 48
+$taskRng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$taskRng.GetBytes($taskKey)
+$env:JWT_SECRET = [Convert]::ToBase64String($taskKey)
+$taskRng.Dispose()
+$env:DEMO_ENABLED = "true"
 cd backend
 .\gradlew.bat bootRun
-
-# 3. 새 터미널에서 프론트엔드 실행
-cd frontend
-npm install
-npm run dev
 ```
+3. 다른 터미널에서 `cd frontend`, `npm ci`, `npm run dev`를 실행합니다.
+4. http://localhost:3000 에서 데모 체험 또는 회원가입을 선택합니다.
 
-브라우저에서 `http://localhost:3000` 접속. Next.js가 `/api/*`를 `http://localhost:8080/api/*`로 프록시합니다.
+JWT 키는 출력·커밋하지 않습니다. 백엔드를 재시작할 때 키를 바꾸면 이전 로그인 쿠키는 무효가 됩니다. 데모 계정은 브라우저의 로그인 쿠키로만 접근하며 로그아웃 후 같은 데모 계정으로 다시 로그인할 수 없습니다. 체험 데이터는 DB에 남으므로 공개 운영 시 보관 기간과 용량을 관리해야 합니다.
 
-새 터미널에서 `java -version`이 Java 21로 표시되는지 확인합니다. JDK 21의 설치 폴더를 JAVA_HOME에, 그 하위 bin 폴더를 사용자 PATH에 등록합니다. 기존 앱에서 새 터미널을 열어도 반영되지 않으면 터미널 앱 또는 Codex를 완전히 종료한 뒤 다시 실행합니다.
-
-JWT_SECRET은 최소 32바이트가 필요합니다. `.env.example`을 복사하는 것만으로 Spring Boot에 적용되지는 않습니다. 같은 키를 유지하면 서버 재시작 후에도 만료 전 토큰을 검증할 수 있습니다. HTTPS 환경에서는 `AUTH_COOKIE_SECURE=true`를 설정합니다.
-
-프로젝트는 Gradle 8.14.3과 배포 ZIP의 SHA256을 Wrapper에 고정합니다. 최초 실행 시 공식 배포 파일을 다운로드합니다. 전역 `gradle` 명령 대신 아래처럼 실행합니다.
-
+## 검증
 ```powershell
-cd backend
-.\gradlew.bat test
+# backend/
+.\gradlew.bat test bootJar --no-daemon
+# frontend/
+npm run typecheck
+npm run lint
+npm run test:money
+npm run build
 ```
+실제 PostgreSQL 잠금·롤백 검증과 배포 순서는 [배포 안내](docs/deployment.md)를 참고하세요. 검사 실행과 통과 여부는 [검증 기록](docs/verification.md)에 구분해서 남깁니다. GitHub Actions 설정은 추가했으나 원격 실행 결과는 로컬 검사와 다릅니다.
 
-한글 경로의 worker 인코딩 문제를 막도록 `backend/gradle.properties`에서 JVM 파일 인코딩을 OS 기본값에 맞춥니다. Java 소스는 UTF-8로 컴파일합니다. 다른 PC에서는 JDK 21만 별도로 준비하면 됩니다.
+외부 배포는 기존 GitHub 저장소를 유지하고 Vercel Hobby + Render Free + Neon Free의 무료 구성으로 준비합니다. 서버 휴면·할당량 제한이 있으며 현재는 로컬 컨테이너까지만 실행했습니다. 기존 Git 이력의 개인정보 탐지 항목은 [이력 검토](docs/git-history-review.md)에 정리했습니다.
 
-## 첫 시나리오
-1. '시작하기'를 눌러 이메일·닉네임·비밀번호로 가입한다. 가입 성공 시 로그인된다.
-2. 계좌 이름/유형/초기 잔액을 입력한다.
-3. 등록된 계좌가 목록과 총 보유 자산 카드에 반영되는지 확인한다.
-4. 새로고침 후 쿠키로 로그인 상태가 복원되는지 확인한다.
-5. 로그아웃하고 다른 회원으로 로그인해 기존 회원 계좌가 보이지 않는지 확인한다.
+## 설계·면접 설명 자료
+- [API 계약](docs/api-contract.md): 입력·응답·오류·중복 요청 처리
+- [설계 결정](docs/decisions.md): 금액·소유권·동시성·트랜잭션
+- [아키텍처](docs/architecture.md), [Java 코드 해설](docs/backend-walkthrough.md)
+- [진행 계획](docs/PLAN.md), [공개 전 점검](docs/public-release.md)
 
-## 검증 명령
-
-```bash
-cd backend && .\gradlew.bat test
-cd frontend && npm run typecheck && npm run lint && npm run build
-```
-
-## 학습용 코드 읽는 순서
-
-전체 요청 흐름과 파일별 역할은 [백엔드 코드 해설](docs/backend-walkthrough.md)에 정리했습니다. 소스 안의 한국어 주석과 함께 읽습니다.
-1. `backend/src/main/java/com/assetflow/member/domain/Member.java`
-2. `backend/src/main/java/com/assetflow/member/service/MemberService.java`
-3. `backend/src/main/java/com/assetflow/account/service/AccountService.java`
-4. `backend/src/test/java/com/assetflow/account/service/AccountServiceTest.java`
-5. `frontend/src/lib/api.ts`
-6. `frontend/src/app/page.tsx`
-7. `AGENTS.md` → `.agents/skills/` → `docs/api-contract.md`
-
-## 학습 과제
-- **Java**: 계좌 이름 변경 로직에 공백 검증을 넣고 단위 테스트 작성
-- **FE**: 계좌 수정 모달을 만들어 PATCH API 연결
-- **Full-stack**: HttpOnly 쿠키, CSRF 토큰, 401/403/404의 차이 확인
-- **Harness**: API 요청 필드를 변경한 뒤 `fullstack-contract` Skill로 영향 범위 검토
-
-## 다음 단계
-거래 내역 Entity 및 API → 실제 잔액 집계 → PostgreSQL 통합 테스트 → CI/CD 순으로 확장합니다. 현재 계약은 [docs/api-contract.md](docs/api-contract.md), 실행 근거와 미검증 항목은 [docs/verification.md](docs/verification.md)에 기록합니다.
-# assetflow
-# assetflow
+## 현재 한계
+- 삭제·실제 은행 연동·환전·결제·비밀번호 복구는 제공하지 않습니다.
+- 수정은 최종 현재 잔액을 검사하며 과거 각 시점의 잔액을 재구성해 제한하지 않습니다.
+- 인증 요청 제한은 단일 프로세스의 원격 IP 기준입니다. 프록시 뒤에서는 공유 IP로 집계될 수 있어 공개 배포 시 엣지 제한을 병행해야 합니다.
+- 요약은 해당 월 거래를 애플리케이션에서 합산하고 계좌 목록 잔액은 계좌별 집계합니다. 대규모 운영에서는 DB 그룹 집계로 개선할 수 있습니다.
+- 외부 배포 URL과 GitHub 저장소 연결은 계정·예산·이력 검토 후 확정합니다.

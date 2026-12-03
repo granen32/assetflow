@@ -21,6 +21,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "financial_transactions")
 public class FinancialTransaction {
+    @jakarta.persistence.Version
+    private long version;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -121,6 +123,17 @@ public class FinancialTransaction {
 
     public Long getId() {
         return id;
+    }
+
+    public long getVersion() { return version; }
+
+    public void revise(TransactionType type, BigDecimal amount, Instant occurredAt, String memo) {
+        // 생성과 수정의 검증을 공유한다. 계좌와 이체 연결은 변경하지 않는다.
+        FinancialTransaction validated = new FinancialTransaction(account, type, amount, occurredAt, memo, transferId);
+        this.type = validated.type;
+        this.amount = validated.amount;
+        this.occurredAt = validated.occurredAt;
+        this.memo = validated.memo;
     }
 
     public Account getAccount() {

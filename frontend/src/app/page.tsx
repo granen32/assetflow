@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, Plus, RefreshCw, ShieldCheck, Wallet, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, Plus, RefreshCw, ShieldCheck, Wallet, X } from "lucide-react";
 import { Account, AccountType, ApiError, Member, assetApi } from "@/lib/api";
 
 import ProfileEditor from "@/components/ProfileEditor";
 import ModalFrame from "@/components/ModalFrame";
+import TransactionWorkspace from "@/components/TransactionWorkspace";
+import { formatMoney as money, sumMoney, validAmount } from "@/lib/money";
 
-const money = (value: number, currency = "KRW") => new Intl.NumberFormat("ko-KR", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 const accountLabels: Record<AccountType, string> = { CHECKING: "입출금", SAVINGS: "저축", CASH: "현금" };
 const accountColors = ["purple", "orange", "blue", "green"];
 export default function Home() {
@@ -71,8 +72,18 @@ export default function Home() {
     return () => { active = false; window.removeEventListener("assetflow:unauthorized", expire); };
   }, [loadAccounts]);
 
-  const total = useMemo(() => accounts.filter(a => a.currency === "KRW").reduce((sum, account) => sum + Number(account.balance), 0), [accounts]);
-  const savings = useMemo(() => accounts.filter(a => a.type === "SAVINGS" && a.currency === "KRW").reduce((sum, a) => sum + Number(a.balance), 0), [accounts]);
+  const total = useMemo(() => sumMoney(accounts.filter(a => a.currency === "KRW").map(account => account.balance)), [accounts]);
+  const savings = useMemo(() => sumMoney(accounts.filter(a => a.type === "SAVINGS" && a.currency === "KRW").map(account => account.balance)), [accounts]);
+
+  async function startDemo() {
+    setSaving(true); setError("");
+    try {
+      const current = await assetApi.demo();
+      sessionVersion.current += 1; setMember(current); setAccounts([]); setLoading(true);
+      await loadAccounts();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "데모를 시작하지 못했습니다."); }
+    finally { setSaving(false); }
+  }
 
   async function submitMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError("");
@@ -111,13 +122,12 @@ export default function Home() {
     if (memberId === null) return;
     const version = sessionVersion.current;
     if (!accountName.trim()) { setError("계좌 이름을 입력해 주세요."); return; }
-    const amount = Number(balance);
-    if (modal !== "rename" && (!/^\d{1,17}(\.\d{1,2})?$/.test(balance) || !Number.isFinite(amount) || amount < 0)) { setError("0 이상, 정수 최대 17자리·소수 최대 2자리의 금액을 입력해 주세요."); return; }
+    if (modal !== "rename" && !validAmount(balance, true)) { setError("0 이상, 정수 최대 17자리·소수 최대 2자리의 금액을 입력해 주세요."); return; }
     setSaving(true); setError("");
     try {
       const updated = modal === "rename" && selectedAccount
         ? await assetApi.renameAccount(selectedAccount.id, accountName.trim())
-        : await assetApi.createAccount(accountName.trim(), accountType, amount);
+        : await assetApi.createAccount(accountName.trim(), accountType, balance);
       if (version !== sessionVersion.current) return;
       setAccounts(current => modal === "rename" ? current.map(account => account.id === updated.id ? updated : account) : [updated, ...current]);
       setModal(null); setSelectedAccount(null);
@@ -134,8 +144,8 @@ export default function Home() {
         <nav className="nav-list" aria-label="주 메뉴">
           <a className="nav-item active" href="#dashboard"><LayoutDashboard size={19}/> 대시보드</a>
           <a className="nav-item" href="#accounts"><Wallet size={19}/> 내 계좌</a>
-          <span className="nav-item disabled"><ArrowUpRight size={19}/> 거래 내역 <span className="soon">예정</span></span>
-          <span className="nav-item disabled"><BarChart3 size={19}/> 자산 분석 <span className="soon">예정</span></span>
+          <a className="nav-item" href="#transactions"><ArrowUpRight size={19}/> 거래 내역</a>
+          <a className="nav-item" href="#analysis"><BarChart3 size={19}/> 월별 요약</a>
         </nav>
         <div className="sidebar-bottom"><div className="learning-badge"><ShieldCheck size={18}/><div><b>Learning Build</b><small>Java / Spring Boot + Harness</small></div></div><p>AssetFlow v0.1.0</p></div>
       </aside>
@@ -145,7 +155,7 @@ export default function Home() {
         <main className="content">
           <div className="page-heading"><div><div className="eyebrow">FINANCIAL OVERVIEW</div><h1>{nickname ? `${nickname}님의 자산 현황` : "내 자산, 한눈에 관리하세요"}</h1><p>자산의 흐름을 명확하게 파악하고 더 나은 재무 습관을 만들어 보세요.</p></div><button className="primary-button" disabled={sessionLoading || saving} onClick={openAccount}><Plus size={17}/>{memberId !== null ? "새 계좌 추가" : "시작하기"}</button></div>
 
-          <div className="demo-banner"><CircleHelp size={18}/><span><b>로컬 학습 환경</b> — 로그인한 회원의 계좌만 표시합니다. 잔액은 현재 초기 잔액 기준입니다.</span></div>
+          <div className="demo-banner"><CircleHelp size={18}/><span><b>가상 자산 관리 포트폴리오</b> — 실제 은행·결제와 연결되지 않습니다. 기록한 거래로 잔액을 계산합니다.</span>{!member && <button className="outline-button" disabled={sessionLoading || saving} onClick={() => void startDemo()}>{saving ? "준비 중..." : "데모 체험하기"}</button>}</div>
           {error && !modal && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="오류 닫기"><X size={16}/></button></div>}
 
           <section className="summary-grid" aria-label="자산 요약">
@@ -161,13 +171,14 @@ export default function Home() {
                 : loading ? <div className="empty-state"><RefreshCw className="spin" size={23}/><p>계좌 정보를 불러오는 중...</p></div>
                 : accountLoadFailed ? <div className="empty-state"><CircleHelp size={25}/><h3>계좌를 불러오지 못했습니다</h3><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button className="outline-button" onClick={() => void loadAccounts()}>다시 시도</button></div>
                 : accounts.length === 0 ? <div className="empty-state"><div className="empty-icon"><CreditCard size={25}/></div><h3>아직 등록된 계좌가 없어요</h3><p>첫 번째 계좌를 추가해 보세요.</p><button className="outline-button" onClick={openAccount}>계좌 추가하기</button></div>
-                : <div className="account-list">{accounts.map((account, index) => <div key={account.id} className="account-row"><div className={`account-avatar ${accountColors[index % accountColors.length]}`}><Wallet size={20}/></div><div className="account-info"><strong>{account.name}</strong><span>{accountLabels[account.type]} · {account.currency}</span></div><strong className="account-amount">{money(Number(account.balance), account.currency)}</strong><button className="icon-button" disabled={saving} aria-label={`${account.name} 이름 변경`} title="계좌 이름 변경" onClick={() => { setSelectedAccount(account); setAccountName(account.name); setError(""); setModal("rename"); }}><CreditCard size={16}/></button></div>)}</div>}
+                : <div className="account-list">{accounts.map((account, index) => <div key={account.id} className="account-row"><div className={`account-avatar ${accountColors[index % accountColors.length]}`}><Wallet size={20}/></div><div className="account-info"><strong>{account.name}</strong><span>{accountLabels[account.type]} · {account.currency}</span></div><strong className="account-amount">{money(account.balance, account.currency)}</strong><button className="icon-button" disabled={saving} aria-label={`${account.name} 이름 변경`} title="계좌 이름 변경" onClick={() => { setSelectedAccount(account); setAccountName(account.name); setError(""); setModal("rename"); }}><CreditCard size={16}/></button></div>)}</div>}
               <div className="panel-footer"><span>{accounts.length}개의 계좌</span><button disabled={memberId === null || saving} onClick={openAccount}>계좌 추가 <Plus size={15}/></button></div>
             </section>
 
-            <section className="panel next-panel"><div className="panel-heading"><div><h2>개발 로드맵</h2><p>이번 프로젝트의 단계별 구현 현황</p></div><span className="roadmap-label">PHASE 01</span></div><div className="roadmap-list"><div className="roadmap-item done"><span className="roadmap-marker">✓</span><div><strong>기본 프로젝트 구조</strong><p>FE / BE / DB / Harness</p></div><span className="roadmap-status">구현</span></div><div className="roadmap-item done"><span className="roadmap-marker">✓</span><div><strong>회원 및 계좌 API</strong><p>Spring Data JPA + REST API</p></div><span className="roadmap-status">구현</span></div><div className="roadmap-item done"><span className="roadmap-marker">✓</span><div><strong>보안과 인증</strong><p>Spring Security + JWT + CSRF</p></div><span className="roadmap-status">구현</span></div><div className="roadmap-item current"><span className="roadmap-marker">4</span><div><strong>거래 내역 관리</strong><p>입출금, 이체, 잔액 계산</p></div><span className="roadmap-status">다음 단계</span></div></div><div className="roadmap-note"><ArrowDownRight size={18}/> 다음 개발: 거래 등록 API와 계좌 잔액 집계</div></section>
+            <section className="panel next-panel"><div className="panel-heading"><div><h2>자산 관리 시작하기</h2><p>세 단계로 기록하는 나의 자금 흐름</p></div></div><ol className="getting-started"><li><strong>계좌를 추가하세요</strong><p>입출금·저축·현금 계좌와 초기 잔액을 등록합니다.</p></li><li><strong>수입과 지출을 기록하세요</strong><p>금액과 발생 일시를 기록하면 잔액에 반영됩니다.</p></li><li><strong>이체하고 월별 흐름을 확인하세요</strong><p>이체는 총자산을 바꾸지 않으며 수입·지출 집계에서 제외합니다.</p></li></ol></section>
           </div>
-          <div className="footer-note">Built for learning with Java, Spring Boot & Codex Harness <span>·</span> AssetFlow</div>
+          {member && !accountLoadFailed && <TransactionWorkspace key={member.id} accounts={accounts} onChanged={loadAccounts}/>}
+          <div className="footer-note">가상 데이터로 체험하는 개인 자산 관리 <span>·</span> AssetFlow</div>
         </main>
       </div>
 
@@ -183,7 +194,7 @@ export default function Home() {
             <button type="button" className="outline-button" onClick={() => { setModal(modal === "login" ? "register" : "login"); setError(""); setPassword(""); }}>{modal === "login" ? "처음이신가요? 회원가입" : "이미 계정이 있나요? 로그인"}</button>
           </> : <>
             <label>계좌 이름<input value={accountName} onChange={e => setAccountName(e.target.value)} placeholder="예: 주거래 입출금" maxLength={100} required/></label>
-            {modal === "rename" && selectedAccount ? <p className="account-detail">{accountLabels[selectedAccount.type]} · {selectedAccount.currency} · {money(Number(selectedAccount.balance), selectedAccount.currency)}<br/>계좌 유형과 잔액은 변경할 수 없습니다.</p> : <>
+            {modal === "rename" && selectedAccount ? <p className="account-detail">{accountLabels[selectedAccount.type]} · {selectedAccount.currency} · {money(selectedAccount.balance, selectedAccount.currency)}<br/>계좌 유형과 초기 잔액은 변경할 수 없습니다.</p> : <>
               <label>계좌 유형<div className="select-wrap"><select value={accountType} onChange={e => setAccountType(e.target.value as AccountType)}><option value="CHECKING">입출금</option><option value="SAVINGS">저축</option><option value="CASH">현금</option></select><ChevronDown size={16}/></div></label>
               <label>초기 잔액 (원)<input type="number" min="0" step="0.01" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0" required/></label>
             </>}

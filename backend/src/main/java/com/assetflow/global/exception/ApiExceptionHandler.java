@@ -14,6 +14,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage() == null ? "입력값을 확인해 주세요." : ex.getMessage()));
+    }
+    @ExceptionHandler({org.springframework.web.bind.MissingRequestHeaderException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, String>> handleRequest(Exception ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", "요청 형식과 요청 ID를 확인해 주세요."));
+    }
+    @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class, org.springframework.dao.PessimisticLockingFailureException.class})
+    public ResponseEntity<Map<String, String>> handleConcurrent(Exception ex) {
+        return ResponseEntity.status(409).body(Map.of("message", "다른 요청과 충돌했습니다. 새로고침 후 다시 시도해 주세요."));
+    }
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleConflict(DataIntegrityViolationException ex) {
         // SQL·제약 조건 이름·내부 스택을 응답에 노출하지 않는다. 현재는 충돌을 일반 문구로 묶는다.

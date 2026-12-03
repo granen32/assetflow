@@ -10,4 +10,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     // 이 조건에 전달하는 회원 ID는 Controller가 검증된 JWT에서 가져온 값이어야 한다.
     List<Account> findAllByMemberIdOrderByIdDesc(Long memberId);
     Optional<Account> findByIdAndMemberId(Long id, Long memberId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select a from Account a where a.id = :id and a.member.id = :memberId")
+    Optional<Account> findOwnedForUpdate(@org.springframework.data.repository.query.Param("id") Long id,
+            @org.springframework.data.repository.query.Param("memberId") Long memberId);
 }

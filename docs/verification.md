@@ -1,5 +1,37 @@
 # 로컬 검증 기록
 
+## Vercel Hobby 준비·공개용 작성자 확인 (2026-12-03 후속)
+
+- 연결된 Vercel 팀은 granen32's projects, 플랜은 Hobby다. singglestack은 별도 granen32/singglestack 저장소의 프로젝트임을 확인했다. 사용자는 이 프로젝트를 유지하고 AssetFlow용 프로젝트를 별도로 생성하는 것을 선택했다.
+- Vercel 도구의 생성 요청은403, CLI는 미설치였다. 인증된 Vercel 화면에서 빈 프로젝트를 만들고 assetflow-portfolio로 이름을 저장했다. Next.js, frontend 루트, npm ci, npm run build, Node22.x를 저장하고 새로고침 후 확인했다. 기본 Basic 빌드 머신·동시 유료 빌드 비활성·Hobby를 확인했다. Git 연결·API_ORIGIN·실제 앱 배포는 아직 없다.
+- 도구에서 새 프로젝트를 조회하면404인 반면 화면에서는 생성·저장을 확인했다. 접근 범위 차이는 미해결이다. 마지막 탭 정리 요청은 Chrome 확장 업데이트 안내로 수행되지 않았다. 기존 singglestack과 이미 존재하는 assetflow 프로젝트는 수정하지 않았다.
+- GitHub Settings/Emails의 실제 noreply 주소를 읽기 확인했다. 개인정보·인증 설정과 원본 Git config는 변경하지 않았다. 검토용 복제본에만 주소를 적용한 뒤 현재116개·이력191개 공개 검사 탐지0, 스냅샷 일치, 원본 HEAD/index/status 보존을 확인했다. 최종 기록을 포함한 후보는 별도로 갱신한다.
+- 이 단계는 배포 메타데이터와 문서 변경이며 앱 코드는 바꾸지 않았다. 기존 앱 검사 결과를 그대로 기록하고, 공개 HTTPS·외부 DB 연결·CI 성공은 아직 확인하지 않았다.
+
+## Git 정리 검토본·Neon Free 준비 (2026-12-03 후속)
+- 기존 저장소는 public, main 보호·ruleset 없음, 태그0, 원격 HEAD가 로컬 d2f42d0과 일치하는 것을 GitHub 연결로 읽기 확인했다.
+- 원본 브랜치/태그 bundle verify, index/working tree patch와 파일 스냅샷을 Git 제외 디렉터리에 보관했다.
+- 별도 복제본에서 과거 문서3개를 정리하고 backend/bin27개를 제거했다. 현재 스냅샷116개 SHA256 일치, 원본 HEAD/index/status 불변, 후보 working tree clean, git fsck --strict 통과. 앱 코드 변경은 없어 앱 테스트를 반복하지 않았다.
+- 후보 현재 파일 검사 탐지0. 후보 이력 검사는 noreply 외 이메일14개가 남아 아직 실패 상태다. 사용자가 제공할 noreply 주소를 기다리며 실제 원격과 원본 이력은 바꾸지 않았다.
+- Neon Granen 조직의 Free 플랜을 확인하고 Singapore/PG16 assetflow-portfolio 프로젝트를 생성했다. production 기본 브랜치 ready, compute0.25CU, assetflow DB 읽기 조회 테이블0을 확인했다. schema migration과 앱 연결은 아직 하지 않았다. 연결 문자열·비밀번호는 조회하거나 공개 문서에 저장하지 않았다.
+- Render 인증 연결은 확인했으나 workspace 선택 답변 전이라 서비스 생성은 미실행이다. Vercel 계정 연결·무료 리소스 배포도 미완료다.
+
+## 포트폴리오 기능 완성·운영 준비 (2026-12-03)
+
+- 거래 등록·수정·이체·이체 수정·페이지 목록·현재 잔액·월별 요약, FE 연동과 방문자별 데모 계정 생성 구현.
+- 로그인 쿠키가 있는 요청에서 Resource Server의 기본 CSRF 예외가 적용되는 문제를 실패 테스트로 확인하고, 모든 변경 요청에 CSRF를 요구하도록 보완했다. 누락·불일치 요청을 검사한다.
+- `gradlew test bootJar --no-daemon`: H2 전체 23개 테스트 통과. 기존 14개, 인증 요청 제한 1개, 거래 통합 8개. JAR 생성 통과.
+- 별도 PostgreSQL assetflow_test에서 거래 통합 8개 통과. 등록·수정·버전 충돌·중복 요청·소유권·잔액 부족·이체 rollback·동시 출금·반대 방향 동시 이체·데모 격리·HTTP/CSRF/페이지 계약을 검증했다. 실제 서비스 DB는 테스트 초기화 대상으로 사용하지 않았다.
+- FE typecheck(incremental false), lint, 금액 테스트 2개 통과. 소수 합산과 큰 수를 Number로 바꾸지 않는지 검증했다. standalone 빌드는 샌드박스의 복사 권한 오류 후 허용된 환경에서 통과했다.
+- 브라우저 localhost:13000에서 독립 데모 시작, 지출 1500.50 등록, 2000000.00 수정 거절, 2000.75 수정 성공, 이체 10000.25 등록 및 20000.50 수정, 새로고침 후 유지 확인. 이체 전후 총자산 4835498.75와 월별 수입·지출 집계가 유지됐다. 모바일 기본 뷰와 데스크톱1366 뷰를 확인했고 데스크톱 문서 폭1351로 가로 넘침은 없었다. 브라우저 console error는 없었다.
+- 별도 assetflow-portfolio Docker 프로젝트의 FE→BE→PostgreSQL 상태 확인 UP. 로컬 체험 URL은 http://localhost:13000 이며 데이터는 별도 portfolio_data 볼륨에 남는다.
+- 최종 소스와 보안 수정 lockfile로 두 Docker 이미지를 재빌드·교체했다. 설치 audit 0건, FE production 빌드 통과. 교체 후 PostgreSQL에서 이전 브라우저 검증 이체 행의 보존을 확인했다. 새 데모 생성 후 브라우저 새로고침에서 로그인 복원·샘플 데이터 조회도 확인했다.
+- 실제 FE 프록시 HTTP로 새 회원 생성 → 초기 잔액 0.00 계좌 생성 → 계좌 목록 조회 → 수입 12.50 등록 → 계좌 잔액 12.50 재조회 및 health UP 확인. 검증 스크립트에서 CSRF 재사용으로403이 나온 요청은 매 변경 전 재발급하는 FE와 동일한 흐름으로 고친 뒤 통과했다. 가상 검증 회원·계좌·거래는 별도 포트폴리오 DB에 남는다.
+- npm 개발 의존성 audit 8건 발견 후 major 강제 변경 없이 호환 범위에서 수정했다. 수정 명령의 최종 audit는 0건. 직접 의존성 추가 없이 package-lock을 갱신했다.
+- 공개 현재 파일 검사 탐지0, diff 공백 검사 통과. 과거 Git 이력 검사는 개인 경로·라이브러리 링크·산출물·noreply 외 이메일을 탐지해 실패했다. 이력 재작성·commit·push·외부 배포·유료 리소스 생성은 수행하지 않았다.
+- CI 설정은 추가했으나 GitHub에서 실행한 결과는 아니다. HTTPS 공개 도메인, 외부 백업·복원, 새 배포 계정의 쿠키 전달은 외부 배포 단계에서 검증해야 한다.
+- 사용자는 기존 granen32/assetflow 유지·이력 검토 우선·완전 무료를 선택했다. 유료 Railway 후보 대신 Vercel Hobby + Render Free + Neon Free를 문서화하고 무료 plan 명시 render.yaml과 frontend/vercel.json을 추가했다. 실제 외부 계정 연결·리소스 생성은 미실행이다.
+
 ## 거래 테이블 누락으로 인한 bootRun 실패 수정 (2026-11-25)
 
 - 재현: Java 21 실행과 PostgreSQL 연결은 성공했으나 `Schema-validation: missing table [financial_transactions]`로 종료됐다.

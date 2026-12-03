@@ -23,7 +23,7 @@ public class FinancialTransactionController {
     }
 
     @GetMapping
-    public Page<TransactionResponse> list(
+    public com.assetflow.transaction.dto.TransactionPage list(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long accountId,
             Pageable pageable) {
@@ -32,7 +32,8 @@ public class FinancialTransactionController {
         Long memberId = Long.valueOf(jwt.getSubject());
 
         // 2. service.list(memberId, accountId, pageable)의 결과 반환
-        return service.list(memberId, accountId, pageable);
+        return com.assetflow.transaction.dto.TransactionPage.from(service.list(memberId, accountId,
+                org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 100))));
 
     }
 

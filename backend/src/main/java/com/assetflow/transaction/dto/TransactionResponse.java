@@ -10,11 +10,12 @@ public record TransactionResponse(
         Long id,
         Long accountId,
         TransactionType type,
-        BigDecimal amount,
+        @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal amount,
         Instant occurredAt,
         String memo,
         UUID transferId,
-        Instant createdAt) {
+        Instant createdAt,
+        long version) {
 
     public static TransactionResponse from(FinancialTransaction transaction) {
         return new TransactionResponse(
@@ -25,7 +26,7 @@ public record TransactionResponse(
                 transaction.getOccurredAt(),
                 transaction.getMemo(),
                 transaction.getTransferId(),
-                transaction.getCreatedAt());
+                transaction.getCreatedAt(), transaction.getVersion());
     }
 
 }

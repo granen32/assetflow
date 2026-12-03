@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
         "spring.datasource.url=jdbc:h2:mem:auth;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa", "spring.datasource.password=",
         "assetflow.auth.jwt-secret=integration-test-secret-at-least-32-bytes",
-        "assetflow.auth.cookie-secure=false"
+        "assetflow.auth.cookie-secure=false", "assetflow.auth.rate-limit=1000"
 })
 @AutoConfigureMockMvc
 @Transactional
@@ -102,7 +102,7 @@ class AuthIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberId\":999,\"name\":\"생활비\",\"type\":\"CHECKING\",\"openingBalance\":0,\"currency\":\"KRW\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.memberId").value(aliceId))
-                .andExpect(jsonPath("$.balance").value(0)).andReturn();
+                .andExpect(jsonPath("$.balance").value("0.00")).andReturn();
         long accountId = json.readTree(account.getResponse().getContentAsString()).get("id").asLong();
         MockCookie bob = authCookie(register("bob@example.com"));
         mvc.perform(get("/api/v1/accounts?memberId=" + aliceId).cookie(bob))

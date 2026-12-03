@@ -12,9 +12,12 @@ spring:
   flyway:
     enabled: true
 server:
-  address: 127.0.0.1
-  port: 8080
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${PORT:8080}
 assetflow:
   auth:
     jwt-secret: ${JWT_SECRET}
     cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    rate-limit: ${AUTH_RATE_LIMIT:20}
+  demo:
+    enabled: ${DEMO_ENABLED:false}

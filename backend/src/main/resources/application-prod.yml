@@ -1,0 +1,14 @@
+server:
+  address: "${SERVER_ADDRESS:::}"
+  shutdown: graceful
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: 5000
+assetflow:
+  auth:
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}
