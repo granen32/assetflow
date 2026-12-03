@@ -14,7 +14,7 @@
 
 1. 먼저 [Git 이력 검토](git-history-review.md)를 마친다. 원격 이력은 아직 변경하지 않았다.
 2. 준비된 Neon Free assetflow-portfolio 프로젝트의 JDBC URL·사용자·비밀번호를 Render의 비밀 환경변수로 설정한다. 실제 값은 Git·FE 변수에 넣지 않는다.
-3. Render의 DB_URL/DB_USERNAME/DB_PASSWORD/JWT_SECRET을 설정한다. DB_POOL_SIZE=3, SERVER_ADDRESS=0.0.0.0, AUTH_COOKIE_SECURE=true를 사용한다.
+3. Render의 DB_URL/DB_USERNAME/DB_PASSWORD를 비밀 환경변수로 설정한다. Blueprint의 JWT_SECRET은 Render가 자동 생성하며 값을 복사하거나 저장소에 기록하지 않는다. DB_POOL_SIZE=3, SERVER_ADDRESS=0.0.0.0, AUTH_COOKIE_SECURE=true를 사용한다.
 4. BE의 공개 HTTPS 주소가 확정되면 Vercel의 API_ORIGIN에 그 주소를 지정하고 FE를 빌드한다. 브라우저 요청은 계속 FE의 /api로 보내므로 CORS·교차 사이트 쿠키를 추가할 필요가 없다.
 5. 제공되는 vercel.app/onrender.com 주소를 사용하고 유료 도메인은 구매하지 않는다. 플랜 선택 화면에서 Free/Hobby인지 확인하고 유료 업그레이드·추가 사용량 결제는 하지 않는다.
 
