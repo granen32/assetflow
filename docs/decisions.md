@@ -2,10 +2,12 @@
 
 ## ADR-006: 기존 저장소와 완전 무료 배포
 - 사용자는 granen32/assetflow 유지, 이력 처리 검토 우선, 완전 무료를 선택했다.
-- 현재 후보는 Vercel Hobby(FE), Render Free(BE), Neon Free(DB)다. ADR-005의 Railway 후보를 대체한다.
+- 실제 배포는 Vercel Hobby(FE), Render Free(BE), Neon Free(DB)다. ADR-005의 Railway 후보를 대체한다.
 - FE 동일 출처 프록시는 유지하되 API_ORIGIN은 Render의 HTTPS 주소를 빌드 시 설정한다.
 - 무료 서버의 휴면·할당량 제한을 수용한다. 유료 업그레이드·인위적 keep-alive 우회는 하지 않는다.
 - Git 이력 재작성·강제 push는 검토 결과와 사용자 승인 후 별도 수행한다.
+- 2026-12-03 승인한 정리본과 배포 설정을 기존 main에 반영하고 원격 CI 성공을 확인했다. Render My Workspace에 무료 서비스1개, 기존 Neon DB에 V1~V4, Vercel의 별도 assetflow-portfolio 프로젝트를 연결했다. 기존 singglestack은 유지한다.
+- JWT 키는 Render generateValue로 생성하고 DB 비밀 값은 환경변수로만 전달한다. 직접 JDBC 연결은 Java truststore와 verify-full로 인증서·호스트를 검증한다. BE 자동 배포와 Blueprint 자동 동기화는 끈다.
 
 ## ADR-005: 포트폴리오 거래 원장과 배포 준비
 - 사용자가 자동 완성으로 전환했다. 기존 학습 소스의 기능별 계층을 유지하고 실제 은행·결제는 연동하지 않는다.

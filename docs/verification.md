@@ -1,5 +1,16 @@
 # 로컬 검증 기록
 
+## 공개 배포·보안 검증 (2026-12-03)
+
+- 원격 f6e1dbc의 GitHub Verify 실행47043354371이 success인 것을 확인했다. Render My Workspace의 계획을 생성하고 사용자가 무료 Singapore web1개 계획을 승인한 뒤 적용했다. JWT_SECRET은 Render 자동 생성이며 DB 자격증명은 출력·파일 저장 없이 전달했다.
+- Render 서비스 assetflow-api-glzs의 초기 시작은 DB_URL이 jdbc: 형식이 아니어서 실패했다. DB_URL/DB_USERNAME/DB_PASSWORD만 병합 갱신해 해결했다. 설정 갱신이 새 배포를 시작한 것을 확인해 중복 트리거하지 않았다. dep-dc8groec6qcc73f09n7g는 live이며 Flyway V1~V4와 PostgreSQL16 연결을 확인했다. API 로그에서 JVM 시작에 약138초가 걸렸다.
+- Vercel 연결 도구는 팀 재승인 후에도 새 프로젝트 조회404였다. 실제 대시보드에서 동일한 팀 ID를 확인하고 assetflow-portfolio의 Git 연결·API_ORIGIN(Production/Preview)·f6e1dbc 운영 배포를 완료했다. 배포 ID dpl_xLxXs47wr61GFLgcjkX78XxhGuFp, Ready, 빌드43초였다. 공개 주소 assetflow-portfolio.vercel.app을 설정하고 처음 생성한 임시 주소는307로 연결했다.
+- 백엔드 직접 /api/v1/health와 공개 FE 프록시 /api/v1/health 모두 실제 HTTP200, {status:UP}을 확인했다. 브라우저에서 데모 로그인·계좌·월별 요약·거래 목록을 확인했다. 첫 목록 오류 표시는 새로고침 후 정상 응답했다. 공개 거래의 더 넓은 검증은 별도 가상 계정으로 수행했다.
+- 공개 HTTPS API 점검33항목 통과: 쿠키 HttpOnly/Secure/SameSite Strict/host scope/30분, 응답 비밀 필드 제외, 미인증·서명 위조·alg none 차단, CSRF 누락·오류 차단, 별도 데모 격리·타인 조회/수정404, 거래 등록·수정·재조회·멱등 응답·잔액 부족409·이체 후 합계 보존, 잘못된 입력의 내부 오류 비노출, 외부 Origin CORS 비허용, .env/.git/config/설정 경로 차단, 로그아웃 쿠키 삭제를 확인했다.
+- HTML·공개 브라우저 JS7개에서 JWT_SECRET/DB_PASSWORD/PostgreSQL URI/개인 키 표식 탐지0. 이 검사는 모든 키 유출의 부재나 완전한 침투시험을 증명하지 않는다. 검증용 방문자·가상 거래는 별도 데모 데이터로 DB에 남았다. 쿠키·토큰 값은 출력하거나 파일에 저장하지 않았다.
+- 확인한 한계: 로그아웃 전 복사한 로그인 쿠키를 재전송하면 여전히200이다. 서버 즉시 폐기 없이 30분 만료에 의존한다. 최초 FE 응답에는 CSP와 X-Frame-Options가 없었다. 기본 보안 헤더와 공개 화면의 개발 환경 표시를 수정했으며 후속 FE 검사·배포 결과를 별도로 확인한다. nonce 스크립트 CSP·부하·침투시험·외부 DB 복원 훈련은 미실행이다.
+- 후속 FE 변경의 typecheck/lint/production build는 로컬에서 통과했다. 프레임 차단·MIME 추측 차단·참조자/기능 정책·base/object 제한 헤더와 화면 문구만 변경했으며 Java/API/의존성은 바꾸지 않았다. 후속 운영 배포 후 공개 응답 헤더를 확인한다.
+
 ## Vercel Hobby 준비·공개용 작성자 확인 (2026-12-03 후속)
 
 - 연결된 Vercel 팀은 granen32's projects, 플랜은 Hobby다. singglestack은 별도 granen32/singglestack 저장소의 프로젝트임을 확인했다. 사용자는 이 프로젝트를 유지하고 AssetFlow용 프로젝트를 별도로 생성하는 것을 선택했다.

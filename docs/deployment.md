@@ -1,6 +1,6 @@
 # 배포·운영 안내
 
-로컬 앱 검증과 배포 준비 파일 작성은 완료했다. Neon Free DB와 Vercel Hobby의 빈 프로젝트를 준비했으며, 실제 AssetFlow 앱의 외부 배포·GitHub 업로드·요금 결제는 아직 수행하지 않았다.
+2026-12-03 Vercel Hobby·Render Free·Neon Free로 실제 앱을 배포했다. 프런트는 https://assetflow-portfolio.vercel.app, 백엔드는 https://assetflow-api-glzs.onrender.com 이다. 두 경로의 /api/v1/health가 HTTP 200과 UP을 반환하는 것을 확인했다. 유료 플랜·도메인은 사용하지 않았다.
 
 ## 현재 선택: 기존 GitHub 유지 · 완전 무료
 
@@ -8,17 +8,21 @@
 
 | 서비스 | 무료 구성 | 설정 |
 |---|---|---|
-| FE | Vercel Hobby | assetflow-portfolio 프로젝트, Root Directory=frontend, Node22.x, npm ci, npm run build. Git 연결·API_ORIGIN은 후속 |
-| BE | Render Free | root render.yaml의 plan=free, Docker, 자동 배포 off |
-| DB | Neon Free | 별도 영구 PostgreSQL. 제공 JDBC 연결 문자열과 TLS 설정 사용 |
+| FE | Vercel Hobby | assetflow-portfolio, granen32/assetflow 연결, frontend 루트, Node22.x, API_ORIGIN=Render HTTPS 주소 |
+| BE | Render Free | assetflow-api-glzs, Singapore, Docker, /api/v1/health, 자동 배포 off |
+| DB | Neon Free | assetflow DB, PostgreSQL16, Flyway V1~V4 적용, 직접 연결과 TLS verify-full |
 
-1. 먼저 [Git 이력 검토](git-history-review.md)를 마친다. 원격 이력은 아직 변경하지 않았다.
+1. 먼저 [Git 이력 검토](git-history-review.md)를 마친다. 이번 배포에는 사용자 승인 후 정리한 이력을 반영했다. 원본 로컬 이력·index·작업 파일은 보존했다.
 2. 준비된 Neon Free assetflow-portfolio 프로젝트의 JDBC URL·사용자·비밀번호를 Render의 비밀 환경변수로 설정한다. 실제 값은 Git·FE 변수에 넣지 않는다.
 3. Render의 DB_URL/DB_USERNAME/DB_PASSWORD를 비밀 환경변수로 설정한다. Blueprint의 JWT_SECRET은 Render가 자동 생성하며 값을 복사하거나 저장소에 기록하지 않는다. DB_POOL_SIZE=3, SERVER_ADDRESS=0.0.0.0, AUTH_COOKIE_SECURE=true를 사용한다.
 4. BE의 공개 HTTPS 주소가 확정되면 Vercel의 API_ORIGIN에 그 주소를 지정하고 FE를 빌드한다. 브라우저 요청은 계속 FE의 /api로 보내므로 CORS·교차 사이트 쿠키를 추가할 필요가 없다.
 5. 제공되는 vercel.app/onrender.com 주소를 사용하고 유료 도메인은 구매하지 않는다. 플랜 선택 화면에서 Free/Hobby인지 확인하고 유료 업그레이드·추가 사용량 결제는 하지 않는다.
 
-Vercel의 기존 singglestack 프로젝트는 별도 저장소에 연결돼 있으므로 수정하지 않는다. 새 프로젝트는 [Vercel 빌드 설정](https://vercel.com/granen32s-projects/assetflow-portfolio/settings/build-and-deployment)에서 확인할 수 있다. 새 프로젝트 생성은 연결 도구에서403이었지만 화면에서 완료했다. 이후 도구 조회404와 Chrome 확장 업데이트 안내가 남아 있어 배포 전에 접근 경로를 확인해야 한다. Render는 My Workspace에 대한 사용자 선택을 기다린다.
+Vercel의 기존 singglestack 프로젝트는 별도 저장소에 연결돼 있으므로 수정하지 않았다. [AssetFlow 빌드 설정](https://vercel.com/granen32s-projects/assetflow-portfolio/settings/build-and-deployment)과 Git/API_ORIGIN 연결은 대시보드에서 완료했다. 운영·미리보기 환경은 Render를 사용하고 개발 환경은 로컬 기본값을 유지한다. Render는 사용자가 선택한 My Workspace에 Blueprint 계획을 검토·승인한 뒤 적용했다. Blueprint 자동 동기화와 BE 자동 배포는 꺼져 있으므로 BE 변경 시 수동 배포가 필요하다.
+
+Spring/Flyway가 함께 사용하는 DB_URL은 직접 연결용 `jdbc:postgresql://<direct-host>/assetflow?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` 형식이다. 사용자·비밀번호는 별도 비밀 환경변수다. `postgresql://` 연결 문자열을 DB_URL에 그대로 넣으면 Spring이 시작되지 않는다. 이번 최초 실행의 해당 설정 오류는 세 DB 변수만 병합 수정해 해결했으며 JWT 등 다른 환경변수는 유지했다. 환경변수 수정으로 시작된 배포가 있으면 중복으로 재배포하지 않는다.
+
+현재 공개 구성의 데이터 보안 범위와 JWT 로그아웃 한계는 [README](../README.md#보안-적용-범위), 실제 결과는 [검증 기록](verification.md)을 확인한다. DB 백업 복원 훈련과 본격 부하·침투시험은 미실행이다.
 
 무료 제한(2026-12-03 공식 문서 확인): Vercel Hobby는 개인·비상업용이며 Render Free는 15분 미사용 시 중지된다. Neon Free는 현재 프로젝트당100 CU-hour/월·1GB 저장공간(계정 합계20GB)·외부 전송5GB를 제공하며 유휴 시 중지된다. 할당량·약관은 계정 생성 시 다시 확인한다. Render 재기동 때문에 첫 API 응답이 늦거나 실패할 수 있고 Vercel 외부 프록시의120초 제한을 넘으면 재시도가 필요하다. 24시간 즉시 응답을 보장하는 구성은 아니다. 무료를 유지하려고 인위적인 주기 호출로 휴면을 우회하지 않는다.
 

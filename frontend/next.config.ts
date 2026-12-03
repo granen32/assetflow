@@ -2,8 +2,22 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        // 프레임·임베드·base URL을 제한한다. 스크립트 nonce CSP까지 적용한 것은 아니다.
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+      ],
+    }];
+  },
   async rewrites() {
-    // 브라우저는 같은 출처의 /api를 호출하고 Next 개발 서버가 BE로 전달한다.
+    // 브라우저는 같은 출처의 /api를 호출하고 Next 서버가 BE로 전달한다.
     // 브라우저의 쿠키·CSRF 경계를 유지한다. API_ORIGIN은 서버 전용이며 빌드 시 지정한다.
     return [{ source: "/api/:path*", destination: `${process.env.API_ORIGIN ?? "http://localhost:8080"}/api/:path*` }];
   },

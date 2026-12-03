@@ -147,11 +147,11 @@ export default function Home() {
           <a className="nav-item" href="#transactions"><ArrowUpRight size={19}/> 거래 내역</a>
           <a className="nav-item" href="#analysis"><BarChart3 size={19}/> 월별 요약</a>
         </nav>
-        <div className="sidebar-bottom"><div className="learning-badge"><ShieldCheck size={18}/><div><b>Learning Build</b><small>Java / Spring Boot + Harness</small></div></div><p>AssetFlow v0.1.0</p></div>
+        <div className="sidebar-bottom"><div className="learning-badge"><ShieldCheck size={18}/><div><b>개인 자산 관리</b><small>수입·지출·이체를 한눈에</small></div></div><p>AssetFlow v0.1.0</p></div>
       </aside>
 
       <div className="main-area" id="dashboard">
-        <header className="topbar"><span className="crumb">내 워크스페이스 <span>/</span> <b>대시보드</b></span><div className="top-actions"><span className="env-pill"><span className="dot"/> LOCAL DEVELOPMENT</span>{member ? <><button className="profile" disabled={saving} onClick={() => { setError(""); setEditingProfile(true); }} aria-label={`${nickname}님 프로필 수정`} title="프로필 수정">{nickname.slice(0, 1)}</button><button className="outline-button" disabled={saving} onClick={() => void logout()}>로그아웃</button></> : <button className="outline-button" disabled={sessionLoading} onClick={() => { setError(""); setModal("login"); }}>로그인</button>}</div></header>
+        <header className="topbar"><span className="crumb">내 워크스페이스 <span>/</span> <b>대시보드</b></span><div className="top-actions"><span className="env-pill"><span className="dot"/> 포트폴리오 데모</span>{member ? <><button className="profile" disabled={saving} onClick={() => { setError(""); setEditingProfile(true); }} aria-label={`${nickname}님 프로필 수정`} title="프로필 수정">{nickname.slice(0, 1)}</button><button className="outline-button" disabled={saving} onClick={() => void logout()}>로그아웃</button></> : <button className="outline-button" disabled={sessionLoading} onClick={() => { setError(""); setModal("login"); }}>로그인</button>}</div></header>
         <main className="content">
           <div className="page-heading"><div><div className="eyebrow">FINANCIAL OVERVIEW</div><h1>{nickname ? `${nickname}님의 자산 현황` : "내 자산, 한눈에 관리하세요"}</h1><p>자산의 흐름을 명확하게 파악하고 더 나은 재무 습관을 만들어 보세요.</p></div><button className="primary-button" disabled={sessionLoading || saving} onClick={openAccount}><Plus size={17}/>{memberId !== null ? "새 계좌 추가" : "시작하기"}</button></div>
 

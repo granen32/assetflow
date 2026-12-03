@@ -15,7 +15,7 @@
 
 - `frontend/src/app/page.tsx`: 화면 상태와 사용자 이벤트를 관리한다.
 - `frontend/src/lib/api.ts`: FE 공통 API 클라이언트와 DTO 타입을 정의한다.
-- `frontend/next.config.ts`: 로컬 개발 시 `/api` 호출을 BE의 8080 포트로 프록시한다.
+- `frontend/next.config.ts`: 같은 출처의 `/api`를 BE로 프록시한다. 개발은 localhost:8080, 공개 배포는 빌드 시 지정한 API_ORIGIN을 사용한다. DB 자격증명·JWT 서명키는 프런트에 전달하지 않는다.
 
 - `Controller`: JSON을 DTO로 변환하고 `@Valid`로 형식을 검사한다.
 - `auth/config/SecurityConfig`: JWT 서명·만료·발급자 검증, CSRF와 접근 제한을 설정한다.

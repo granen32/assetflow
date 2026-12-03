@@ -1,6 +1,6 @@
 # 기존 저장소 이력 검토
 
-사용자 선택: 기존 granen32/assetflow 저장소를 유지한다. Vercel에서는 기존 singglestack 프로젝트를 보존하고 AssetFlow용 프로젝트를 별도로 준비한다. GitHub 조직 이전은 수행하지 않았다. 지금은 검토 단계이며 원본·원격 이력 재작성·브랜치 삭제·force push·원격 공개 범위 변경은 하지 않았다.
+사용자 선택: 기존 granen32/assetflow 저장소를 유지한다. 사용자 승인 후 원격 main이 검토한 SHA 그대로인지 확인하고 force-with-lease로 정리본 c5c9580을 반영했다. 이후 배포 설정 f6e1dbc는 일반 커밋으로 추가했다. 원본 로컬 HEAD/index/작업 파일과 비공개 백업은 보존했고 다른 브랜치·태그·공개 범위·GitHub 소유자는 변경하지 않았다. Vercel의 기존 singglestack도 유지했다.
 
 ## 검토용 복제본에서 확인한 정리 결과 (2026-12-03)
 
@@ -27,7 +27,7 @@ GitHub에 이미 공개된 과거 커밋은 브랜치를 정리해도 기존 복
 
 - 현재 로컬 브랜치 main, 원격 대상 granen32/assetflow.
 - 현재 공개 대상 파일 검사: 탐지0.
-- 과거 이력 검사: 실패. 개인 Windows 경로, 개인 라이브러리 링크, 과거 backend/bin 산출물, GitHub noreply가 아닌 작성자/커미터 이메일을 탐지했다.
+- 정리 전 원본 이력 검사: 실패. 개인 Windows 경로, 개인 라이브러리 링크, 과거 backend/bin 산출물, GitHub noreply가 아닌 작성자/커미터 이메일을 탐지했다. 이후 정리해 승인·반영한 검토본의 파일·이력 검사는 탐지0이었다.
 - 예시 대상: aab9fa4의 ASSETFLOW_PROJECT_MASTER.md와 docs/verification.md, a133754의 README.md와 backend/bin. 최근 커밋에도 이메일 규칙 탐지가 있다.
 - 이메일이 noreply가 아니라는 사실만으로 비밀 값 유출을 뜻하지는 않는다. 공개해도 되는 작성자 정보인지 사용자가 결정해야 한다. 실제 이메일 값은 이 문서에 복사하지 않는다.
 
@@ -44,4 +44,4 @@ GitHub에 이미 공개된 과거 커밋은 브랜치를 정리해도 기존 복
 
 ## 배포 코드
 
-로컬 포트폴리오 기능과 CI·Render Free·Vercel 설정은 준비했지만 아직 커밋·push하지 않았다. GitHub Actions 통과도 실제 원격 실행으로 확인해야 한다. 외부 공개는 이력 처리 결정을 마친 뒤 진행한다.
+포트폴리오 기능과 CI·배포 설정을 commit/push했고 f6e1dbc의 실제 GitHub Actions 성공을 확인했다. 해당 코드로 Render Free 백엔드와 Vercel 프런트를 배포했으며, 공개 HTTPS 상태와 가상 계정 기반 기능·보안 흐름을 점검했다. 비밀 환경변수와 .local-tools의 원본 백업은 공개하지 않았다.

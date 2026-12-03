@@ -2,6 +2,27 @@
 
 ## 현재 목표 (2026-12-03)
 
+**공개 배포 완료·후속 검증 중 (2026-12-03).** 사용자의 재개·Render 무료 계획 승인 후 FE/BE/DB를 연결했다. 서비스는 https://assetflow-portfolio.vercel.app 이다. 사용자 추가 요청에 따라 키 노출·인증 경계 점검과 README 최신화도 수행한다. 아래 중단 시점 기록은 이전 상태다.
+
+### 현재 작업 상태
+
+- Render Blueprint exs-dc8gljbrjlhs73f9ttag, My Workspace, 무료 Singapore 서비스 srv-dc8gmd6i0phs73cksm80(assetflow-api-glzs). DB 설정 형식 오류를 세 환경변수 병합 수정으로 해결했고 dep-dc8groec6qcc73f09n7g가 live다. BE 코드는 f6e1dbc, Blueprint 자동 동기화·BE 자동 배포는 off다. Neon DB에 V1~V4 적용과 인증서·호스트 검증 직접 JDBC 연결을 확인했다. 비밀 값은 파일·로그에 남기지 않았다.
+- Vercel은 연결 도구의404가 계속돼 대시보드로 Git 연결·API_ORIGIN(운영/미리보기)·f6e1dbc 운영 배포를 완료했다. dpl_xLxXs47wr61GFLgcjkX78XxhGuFp가 Ready이며 무료 주소 assetflow-portfolio.vercel.app을 설정했다. 이전 임시 주소는307 연결로 보존했다. Chrome 화면 조작도 다시 정상 동작했다.
+- 외부 FE/BE health200·UP, 공개 브라우저 데모·조회, 별도 가상 계정의 인증/CSRF/소유권/거래 저장·수정·멱등성·이체 등33항목과 공개 JS7개 키 표식 탐지를 통과했다. 쿠키는 HttpOnly/Secure/SameSite Strict다. 탈취된 쿠키의 로그아웃 후 재사용이 만료까지 가능한 한계는 실제로 확인했고 README에 명시했다. 외부 백업 복원·전체 침투·부하 검증은 하지 않았다.
+- README·배포·아키텍처·결정·이력·검증 문서의 오래된 로컬 전용 문구를 갱신했다. FE 화면의 개발 환경 표기를 포트폴리오 문구로 바꾸고 기본 보안 헤더를 추가했다. typecheck/lint/production build 통과. API 계약과 Java 코드는 변경하지 않았다.
+- 다음: FE build 확인 → 별도 후보에서 수정 파일만 일반 커밋·push → GitHub CI/Vercel 새 배포 확인 → 공개 헤더·화면 새로고침·가상 거래 저장 유지 확인 → 최종 상태 기록. 원본 HEAD/index를 reset하지 않고 기존 사용자 staged 변경은 유지한다.
+
+### 중단 시점의 최신 상태
+
+- 사용자가 GitHub main 교체를 승인했다. 원격이 d2f42d090d55bf459b298183f976858e8d399c53인 것을 확인한 뒤, 별도 후보 저장소에서 force-with-lease로 c5c9580ac4ae3744be940fabc2975fa32c487cba를 반영했다. 원격 API로 같은 SHA를 확인했다. 원본 작업 폴더의 HEAD는 d2f42d0으로 유지했고 원본 index를 초기화하거나 사용자 변경사항을 되돌리지 않았다.
+- 후속 일반 커밋 f6e1dbc3a0f57101b4c326fac19869faa0a0357b를 push했다. Render의 JWT_SECRET을 generateValue: true로 바꾸고 배포 안내를 맞췄다. 원본과 후보의 render.yaml, docs/deployment.md를 같은 내용으로 수정했으며 원본 index에는 손대지 않았다. 후보에서 공개 파일116개 탐지0·diff 공백 검사 통과 후 커밋했다. 앱 Java/TS 코드는 변경하지 않아 앱 검사를 반복하지 않았다.
+- GitHub Verify 실행47042955565는 c5c9580에 대해 in_progress인 것을 확인했다. f6e1dbc의 CI 결과는 아직 확인하지 않았다. push 성공을 CI 성공이나 배포 성공으로 간주하지 않는다.
+- 실제 push·후속 커밋은 `.local-tools/history-review/2026-12-03T05-20-12-958Z/candidate/`에서 수행했다. 원본 폴더는 아직 이전 이력과 staged 변경을 유지하므로 재개 시 원본에서 바로 pull/reset/push하지 않는다. 백업 bundle·patch·스냅샷과 승인 대상 검토본은 보존돼 있다.
+- Render My Workspace 선택·연결과 기존 서비스0 확인까지 완료했다. Blueprint 생성·검토·적용, 백엔드 서비스 생성은 아직 하지 않았다. render.yaml의 현재 구조와 비밀 값 처리 방식은 최신 공식 문서와 대조했다. CLI는 미설치다.
+- Neon Free DB는 준비 상태이며 schema migration·앱 연결은 아직 없다. 연결 문자열·비밀번호를 조회하지 않았고 JWT 서명키도 직접 생성하거나 기록하지 않았다.
+- Vercel assetflow-portfolio 빈 프로젝트와 FE 빌드 설정은 준비돼 있다. Git 연결·API_ORIGIN·실제 앱 배포는 아직 없다. 연결 도구 조회404·Chrome 확장 업데이트 안내가 남아 있다. 기존 singglestack은 변경하지 않았다.
+- 재개 후: 사용자 중단 해제 확인 → 원격 f6e1dbc 및 실제 CI 결과 확인 → My Workspace의 무료 Render Blueprint 계획 생성·검토와 도구가 요구하는 적용 승인 → Neon 비밀 연결 설정·migration → Vercel 접근 문제 해결 및 Git/API_ORIGIN 연결 → 공개 HTTPS 정상·오류 흐름과 백업/복구 검증. 이미 승인·완료한 Git 이력 교체 승인을 다시 요청하지 않는다.
+
 사용자 요청에 따라 백엔드 직접 타이핑 학습에서 자동 구현으로 전환한다. 실제 은행·결제 연동은 제외한다. 아래 이전 기록은 당시 검증의 이력이다.
 
 1. 거래 등록·수정·이체·잔액·월별 요약: 소유권, 소수 2자리, 잔액 부족, 동시 요청, 중복 요청 검증.
@@ -18,12 +39,20 @@
 ### 외부 준비 진행 (2026-12-03 후속)
 - 검토용 복제본에서만 과거 개인 경로/참고 링크와 backend/bin27개를 제거했다. GitHub Settings/Emails에서 실제 noreply 주소를 확인해 후속 검토본의 작성자/커미터에 적용했다. 현재 파일116개·이력191개 검사 탐지0, 스냅샷 SHA256 일치, 원본 HEAD/index/status 보존을 확인했다. 이 기록을 포함한 최종 후보는 다시 생성해 확인한다.
 - Neon 연결 및 Granen 조직 Free 플랜 확인 후 Singapore/PG16의 assetflow-portfolio 프로젝트를 생성했다. 기본 production 브랜치, assetflow DB, 0.25CU, 테이블0 상태를 확인했다. 무료 계정에서 휴면 시간 수정이 거절되어 기본 설정을 사용했다. 자격증명은 공개 파일에 저장하지 않았다.
-- Render 연결 확인. 배포할 My Workspace를 사용자에게 선택 요청했으며 서비스는 만들지 않았다.
+- Render My Workspace 사용을 사용자가 확인했다. 명시적인 workspaceId로 서비스 목록을 읽었고 기존 서비스0을 확인했다. 서비스는 아직 만들지 않았다.
 - Vercel 연결과 granen32's projects 팀의 Hobby 플랜을 확인했다. singglestack은 이 팀 안의 프로젝트이며 별도 GitHub 저장소 granen32/singglestack에 연결돼 있다. 사용자는 singglestack을 유지하고 AssetFlow용 프로젝트를 별도로 만드는 것을 선택했다. GitHub 조직 이전은 수행하지 않았다.
 - Vercel 도구의 새 프로젝트 생성은403으로 거절됐고 설치된 CLI는 없었다. Vercel 화면에서 빈 프로젝트를 생성했다. assetflow 이름이 이미 사용 중이라 assetflow-portfolio로 저장했다. 프로젝트 ID는 비공개 배포 상태 파일에 기록했다. Next.js, Root Directory=frontend, npm ci, npm run build, Node22.x를 저장하고 새로고침 후 확인했다. Git 연결·API_ORIGIN·실제 앱 배포는 아직 없다.
 - 연결 도구에서 새 Vercel 프로젝트 ID를 조회하면404인 반면 화면에서는 생성·설정 저장을 확인했다. 권한/조회 범위의 차이는 미해결이다. 마지막 화면 정리 시 Chrome 확장 업데이트 안내가 나와 이후 브라우저 조작은 중단했다. 반복 생성·재인증으로 해결됐다고 가정하지 않는다.
 - Neon 연결 후 기존 assetflow-portfolio 프로젝트(Singapore/PG16/0.25CU)와 assetflow DB의 테이블0 상태를 다시 확인했다. 중복 프로젝트·스키마·자격증명 파일은 만들지 않았다. 현재 공개 파일 검사116개에서 탐지0, staged/unstaged diff 공백 검사 통과.
 - 다음: 최종 후보 갱신·검사 → 원격 main 교체 범위와 Render My Workspace 선택 확인 → 명시적 동의 후 GitHub 반영 → CI 확인 → 무료 BE/DB·FE 연결과 공개 URL 검증. 유료 업그레이드·삭제·force push는 아직 수행하지 않았다.
+
+### 인계 상태 (2026-12-03)
+
+- 승인 요청한 최종 후보: c5c9580ac4ae3744be940fabc2975fa32c487cba, `.local-tools/history-review/2026-12-03T05-20-12-958Z/candidate/`. 원본13개를 정리하고 현재 기능 스냅샷1개를 추가한14개 커밋이다. report.json에 현재116개·이력191개 탐지0, 스냅샷 일치, 원본 HEAD/index/status 보존을 기록했다. 후보 fsck --strict 통과, push URL 비활성 상태다.
+- GitHub main은 d2f42d090d55bf459b298183f976858e8d399c53으로 읽기 재확인했다. 원격이 이 SHA에서 바뀌지 않았을 때만 후보로 교체하는 force-with-lease 승인을 사용자에게 요청했고 아직 답변 전이다. 승인 전에는 push하지 않는다.
+- 후보를 고정한 뒤 이 PLAN에 Render 선택 답변과 인계 상태만 반영했다. 앱 코드는 바꾸지 않았으며 승인 대상 후보는 변경하지 않았다. 비공개 배포 상태 파일에도 후보/리소스 ID를 기록했다.
+- Git 승인 후 바로 할 일: 원격 SHA 재확인 → 후보에서만 지정한 main 반영 → 실제 CI 결과 확인 → My Workspace의 무료 BE 배포 계획 준비 → Neon 연결·migration → Vercel Git/API_ORIGIN 연결 → 공개 HTTPS 핵심 흐름 확인. Render 배포 계획을 생성했다면 도구가 요구하는 검토·적용 승인을 따른다.
+- 접근 장애: Vercel 새 프로젝트는 화면에서 확인되지만 연결 도구 조회는404다. CLI는 미설치이며 Chrome 확장은 업데이트 안내를 반환했다. 인증 갱신이 해결한다고 가정하거나 같은 요청을 반복하지 않는다. 공개 배포와 백업/복구 검증은 미완료다.
 
 ## 공개용 정리 (2026-11-09)
 
