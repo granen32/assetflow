@@ -14,6 +14,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse error) {
+            return ResponseEntity.status(error.getStatusCode()).body(Map.of("message", "요청 경로와 형식을 확인해 주세요."));
+        }
+        // 내부 예외 메시지와 스택은 응답·오류 집계에 노출하지 않는다.
+        org.slf4j.LoggerFactory.getLogger(getClass()).error("Unhandled API failure: {}", ex.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().body(Map.of("message", "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."));
+    }
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleArgument(IllegalArgumentException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage() == null ? "입력값을 확인해 주세요." : ex.getMessage()));

@@ -26,6 +26,17 @@ public class Member {
     // 인증 도입 전 회원을 보존하기 위해 null을 허용한다. null인 회원의 로그인은 AuthService가 거절한다.
     private String passwordHash;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private MemberRole role = MemberRole.USER;
+
+    /** 신뢰된 서버 초기화에서만 사용한다. 공개 가입·프로필 DTO는 등급을 받지 않는다. */
+    public void grantAdmin() {
+        if (passwordHash == null) throw new IllegalStateException("비밀번호 없는 회원은 관리자가 될 수 없습니다.");
+        role = MemberRole.ADMIN;
+    }
+    public MemberRole getRole() { return role; }
+
     @Column(nullable = false)
     private Instant createdAt;
 

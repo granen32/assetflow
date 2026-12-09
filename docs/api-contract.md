@@ -1,6 +1,30 @@
 # FE/BE API 계약 v0.3
 Base: `/api/v1`. 브라우저는 Next.js 동일 출처 /api 프록시를 사용합니다. 금액은 십진 문자열(예: `"1234.50"`)이며 Java DTO 내부는 BigDecimal입니다. 기존 숫자 입력도 역직렬화되지만 FE는 문자열만 전송합니다. 응답은 문자열이며 계좌·거래 금액의 소수 2자리를 유지합니다.
 
+## 내부 어드민: 오류 분석·검증
+
+관리자 API는 유효한 JWT의 회원 ID로 DB를 조회해 `members.role=ADMIN`이고 비밀번호가 있는 회원만 허용합니다. 미인증은 401, 일반 회원·데모 계정은 403입니다. POST/PATCH는 CSRF 쿠키와 헤더도 필요합니다. 클라이언트의 localStorage·요청 본문·헤더·JWT role 주장으로 권한을 부여하지 않습니다. DB에서 USER로 변경하면 기존 로그인 쿠키로도 다음 관리자 요청부터 거절합니다.
+
+최초 관리자 생성 도구는 `MASTER_ENABLED=true`, `MASTER_EMAIL`(기본 master@assetflow.local), `MASTER_PASSWORD`(12자 이상·UTF-8 72바이트 이하)를 한 번 사용해 ADMIN을 DB에 저장합니다. 같은 이메일이 있으면 비밀번호 확인 후 승격하며 불일치/비밀번호 없는 회원은 거절하고 덮어쓰지 않습니다. 이후에는 이 설정을 끄고 일반 실행·로그인해도 관리자 권한이 유지됩니다. `ADMIN_MEMBER_IDS`는 제거했습니다. V6는 기존 회원을 USER로 보존합니다. 이전 메모리 마스터/허용 목록 사용자는 한 번 명시적으로 ADMIN을 부여해야 합니다.
+
+| Method | 경로 | 입력 | 응답 |
+|---|---|---|---|
+| GET | /admin/errors | days=1~30(기본7), status=400~599(선택), source=all/actual/test(기본all), page=0~10000 | ErrorDashboard |
+| POST | /admin/error-tests/{status} | status=200/400/401/403/500, 본문 없음 | 지정 HTTP 상태 + {message, runId}; 500은 공통 {message} |
+| PATCH | /admin/error-tests/{id} | {review: PASS/FAIL/PENDING} | 204; 없는/미완료/만료 기록은 404 |
+
+- ErrorDashboard: `{counts: {status,count}[], events: ErrorEvent[], total, page, size:20, latestAt: ISO8601|null, runs: ErrorRun[], testsEnabled:boolean, daily: {date:YYYY-MM-DD, actual:number, test:number}[]}`.
+- daily는 페이지와 독립된 전체 조회 조건을 적용한 한국 시간 일별 오류 집계입니다. 0건 날짜도 포함하고 최근 N일의 시간 범위가 걸치는 N+1개 날짜를 반환합니다. 첫날·마지막 날은 일부 시간만 포함합니다. 정상 200 실행은 포함하지 않습니다.
+- ErrorEvent: `{id:UUID, occurredAt:ISO8601, status, path, durationMs, testRunId:UUID|null}`. id는 응답의 `X-Trace-Id`와 같습니다.
+- ErrorRun: `{id:UUID, occurredAt:ISO8601, memberId, expectedStatus, actualStatus:number|null, durationMs:number|null, review}`.
+- 오류 집계·최근 발생·페이지 목록은 같은 조회 조건을 적용합니다. runs는 필터와 독립된 최근 30일의 최대 50개 실행입니다. 서버 처리 중에는 actualStatus/durationMs가 null일 수 있습니다.
+- 오류 재현은 `ERROR_TESTS_ENABLED=true`일 때만 가능하며 기본 비활성(404)입니다. 고정 600ms 지연과 서버 인스턴스 전체 초당 1회 제한(429)을 적용합니다. 실제 거래 데이터는 변경하지 않습니다.
+- 실행 시작 후 `X-Error-Test-Id` 헤더를 반환합니다. 이 헤더가 있는 의도적 401만 FE의 세션 만료 전역 이벤트에서 제외합니다. 실제 인증/권한 거절은 실행 기록을 만들지 않습니다.
+- 서버 필터에서 관찰한 최종 HTTP 상태와 경과 시간을 기록합니다. 화면 수동 확인은 별도이며 자동으로 PASS 처리하지 않습니다. 정상 200 실행은 실행 보고서에만 나타납니다.
+- 수집 대상은 `/api/v1/` 요청의 4xx/5xx입니다. Next.js 프록시 자체 오류·브라우저 연결 실패·JS 예외는 서버 집계 대상이 아닙니다. FE는 어드민 요청의 연결 실패·15초 시간 초과를 별도 안내합니다.
+- 기록은 30일 조회·보관하며 서버 시작 1분 후, 이후 1시간마다 기한이 지난 기록을 정리합니다. 서버 휴면 중에는 정리가 지연됩니다. 원본 요청 경로 대신 MVC 경로 패턴 또는 `/unmapped-or-security`만 저장합니다. 쿼리·본문·스택·쿠키를 저장하지 않습니다.
+- 수집 DB 실패는 원래 응답 상태/본문을 변경하지 않고 서버에 고정 경고를 남깁니다. DB 장애 중 기록은 유실될 수 있습니다. 화면 수동 검토는 현재 결과를 저장하는 방식이며 변경 이력 감사 기능은 제공하지 않습니다.
+
 ## 인증·회원
 | Method | 경로 | 입력 | 응답 |
 |---|---|---|---|
@@ -13,7 +37,7 @@ Base: `/api/v1`. 브라우저는 Next.js 동일 출처 /api 프록시를 사용�
 | PATCH | /members/me | {nickname} | Member |
 | GET | /health | 없음 | {status: "UP"} 또는 503 DOWN |
 
-Member: `{id, email, nickname}`. 비밀번호·해시는 반환하지 않습니다.
+Member: `{id, email, nickname, role: "USER"|"ADMIN"}`. 로그인·가입·현재 회원·닉네임 수정 응답에 DB 등급을 포함합니다. 공개 가입과 데모는 항상 USER이며 등급 입력을 받지 않습니다. 비밀번호·해시는 반환하지 않습니다. FE는 이 응답으로 관리자 메뉴를 표시하고, 새로고침 시 `/auth/me`로 복원합니다.
 - 로그인 쿠키는 HttpOnly/SameSite=Strict, 만료 30분. 운영 HTTPS에서는 Secure=true.
 - 모든 POST/PATCH는 로그인 여부와 무관하게 CSRF 쿠키·헤더가 필요합니다. FE는 매 변경 요청 전 /auth/csrf로 마스킹된 토큰을 발급받습니다.
 - JWT subject가 회원 ID입니다. 클라이언트 memberId는 소유권으로 사용하지 않습니다.

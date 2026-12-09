@@ -57,6 +57,18 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void publicSignupAndProfileCannotChooseAdminRole() throws Exception {
+        MvcResult result = mvc.perform(withCsrf(post("/api/v1/auth/register")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"role-test@example.com\",\"nickname\":\"user\",\"password\":\"password123\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.role").value("USER")).andReturn();
+        mvc.perform(withCsrf(patch("/api/v1/members/me")).cookie(authCookie(result))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"updated\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("USER"));
+        mvc.perform(get("/api/v1/admin/errors").cookie(authCookie(result)).header("X-Role","ADMIN"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void logsInAndRejectsWrongPasswordUnknownAndLegacyMembers() throws Exception {
         register("alice@example.com");
         mvc.perform(withCsrf(post("/api/v1/auth/login")).contentType(MediaType.APPLICATION_JSON)

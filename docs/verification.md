@@ -1,5 +1,13 @@
 # 로컬 검증 기록
 
+## 로컬 Git 이력 동기화 (2026-12-03)
+
+- 동기화 전 로컬 main은a50719b였고8bea5cc를 포함했다. 실제 GitHub main은7c5a6d7이었다. 앱 코드·README·배포 설정은 동일했고 PLAN/verification의 최종 기록만 차이가 있었다.
+- Git에서 제외된 `.local-tools/git-reconcile/`에 전체 이력 bundle, 원본 index/config, staged·unstaged binary patch, 작업 파일116개를 백업했다. bundle verify와 스냅샷 SHA256 일치, 준비 단계의 원본 index 불변을 확인했다.
+- fetch 후 원격 SHA를 다시 확인하고 mixed reset으로 로컬 main과 index를 원격에 맞췄다. 작업 파일116개가 바이트 단위로 보존됐고 HEAD와 origin/main은7c5a6d7, ahead/behind는0/0이었다. 기존 로컬 커밋은 bundle에 보관했으며 원격 push는 하지 않았다. 프로젝트 범위의 새 커밋 이메일만 확인된 GitHub noreply로 설정했다.
+- 앱 코드·의존성 변경이 없어 앱 테스트를 반복하지 않았다. 이 동기화 및 완료 기록은 로컬 작업이며 배포된 서비스의 코드를 바꾸지 않는다.
+- 동기화 후 현재 공개 대상116개와 정리된 이력의 고유 파일202개 검사에서 탐지0이었다(Wrapper 바이너리1개는 내용 검사 제외). Git 연결 무결성 검사와 diff 공백 검사도 통과했다. 완료 기록을 갱신한 문서4개만 미커밋 상태로 남겼다.
+
 ## 공개 배포·보안 검증 (2026-12-03)
 
 - 원격 f6e1dbc의 GitHub Verify 실행47043354371이 success인 것을 확인했다. Render My Workspace의 계획을 생성하고 사용자가 무료 Singapore web1개 계획을 승인한 뒤 적용했다. JWT_SECRET은 Render 자동 생성이며 DB 자격증명은 출력·파일 저장 없이 전달했다.
@@ -10,6 +18,9 @@
 - HTML·공개 브라우저 JS7개에서 JWT_SECRET/DB_PASSWORD/PostgreSQL URI/개인 키 표식 탐지0. 이 검사는 모든 키 유출의 부재나 완전한 침투시험을 증명하지 않는다. 검증용 방문자·가상 거래는 별도 데모 데이터로 DB에 남았다. 쿠키·토큰 값은 출력하거나 파일에 저장하지 않았다.
 - 확인한 한계: 로그아웃 전 복사한 로그인 쿠키를 재전송하면 여전히200이다. 서버 즉시 폐기 없이 30분 만료에 의존한다. 최초 FE 응답에는 CSP와 X-Frame-Options가 없었다. 기본 보안 헤더와 공개 화면의 개발 환경 표시를 수정했으며 후속 FE 검사·배포 결과를 별도로 확인한다. nonce 스크립트 CSP·부하·침투시험·외부 DB 복원 훈련은 미실행이다.
 - 후속 FE 변경의 typecheck/lint/production build는 로컬에서 통과했다. 프레임 차단·MIME 추측 차단·참조자/기능 정책·base/object 제한 헤더와 화면 문구만 변경했으며 Java/API/의존성은 바꾸지 않았다. 후속 운영 배포 후 공개 응답 헤더를 확인한다.
+- 후속7c5a6d7을 일반 커밋으로 반영했고 GitHub Verify47053973146 success와 Vercel assetflow-portfolio 배포success를 확인했다. 공개 응답에서 X-Frame-Options DENY, X-Content-Type-Options nosniff, CSP frame-ancestors 'none'/base-uri 'self'/object-src 'none', Referrer-Policy, Permissions-Policy, HSTS를 확인했다. 새 HTML/JS7개에서도 비밀 표식 탐지0, FE 프록시 health UP이었다. 한 번의 네트워크 시간 초과 후 요청별 진행을 구분해 재검사했고 통과했다.
+- npm audit --json 전체 취약점0(직접/간접·개발 의존성 포함). 공개 브라우저에서 개발용 문구 제거, 로그인 복원, 가상 지출1.25 저장 후 새로고침 유지와 총자산4837498.25·저축1199998.75를 확인했다. console error/warn은0이었다. 이 최종 결과 메모는 로컬 문서에 추가한 기록이며 배포된 앱/README 소스는7c5a6d7이다.
+- 마무리 시 로컬 HEAD가8bea5cc로 변경돼 있음을 발견해 읽기 대조만 수행했다. 로컬116개 공개 대상 파일과 배포 후보7c5a6d7 사이에는 PLAN/verification의 최종 기록만 차이가 있고, 앱 코드·README·배포 설정은 동일했다. 새 로컬 커밋을 재작성·삭제하거나 원본을 reset하지 않았다. Git 이력의 분기는 후속 로컬 동기화 과제로 남는다.
 
 ## Vercel Hobby 준비·공개용 작성자 확인 (2026-12-03 후속)
 

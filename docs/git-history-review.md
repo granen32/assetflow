@@ -1,5 +1,9 @@
 # 기존 저장소 이력 검토
 
+## 현재 로컬 상태 (2026-12-03 동기화 후)
+
+사용자 진행 요청에 따라 로컬 main도 정리된 GitHub main(7c5a6d7)에 맞췄다. 동기화 전 로컬 커밋a50719b·8bea5cc와 이전 이력은 Git에서 제외된 `.local-tools/git-reconcile/`의 bundle로 보관했다. index/config·binary patch·작업 파일116개도 백업했고, mixed reset 전후 작업 파일의 바이트 일치를 확인했다. 원격 이력과 배포는 변경하지 않았다. 새 커밋에는 프로젝트 범위에서 확인된 GitHub noreply 이메일을 사용한다. 아래의 원본 HEAD/index 보존 내용은 원격 배포를 준비하던 당시의 기록이다.
+
 사용자 선택: 기존 granen32/assetflow 저장소를 유지한다. 사용자 승인 후 원격 main이 검토한 SHA 그대로인지 확인하고 force-with-lease로 정리본 c5c9580을 반영했다. 이후 배포 설정 f6e1dbc는 일반 커밋으로 추가했다. 원본 로컬 HEAD/index/작업 파일과 비공개 백업은 보존했고 다른 브랜치·태그·공개 범위·GitHub 소유자는 변경하지 않았다. Vercel의 기존 singglestack도 유지했다.
 
 ## 검토용 복제본에서 확인한 정리 결과 (2026-12-03)

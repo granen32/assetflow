@@ -1,16 +1,31 @@
 # 포트폴리오 완성 계획
 
+## 오류 분석 어드민 (2026-12-09)
+- 계정 생성 요청 완료: 로컬 Docker PostgreSQL V4→V6 적용, master@assetflow.local(id=4, ADMIN) 1개 생성. 기존 회원·계좌·거래 건수 보존, BCrypt 검증, 실제 로그인/세션 복원 200 확인. 생성 작업 후 Gradle 보고서 파일 충돌이 있었으나 별도 psql 조회로 commit과 V6를 재확인했다. 현재 8080 BE는 구버전이라 role 응답 없음·어드민 403이며 최신 코드로 한 번 재시작이 필요하다. 비밀번호는 문서에 저장하지 않았다. 운영 DB 변경 없음.
+- 최종 등급 변경: V6로 members.role(USER/ADMIN)을 추가했다. 기존 회원은 USER로 보존하고 관리자 API는 매번 DB를 확인한다. ID 허용 목록·메모리 마스터 ID를 제거했다. 일회성 초기화는 ADMIN을 DB에 저장하므로 이후 일반 BE 실행·로그인으로 유지된다. FE Member DTO와 관리자 메뉴도 role 기반으로 전환했다. BE 36개, FE typecheck/lint/build 통과. 실제 로컬/운영 DB 계정 변경은 아직 하지 않았다.
+- 그래프 추가: 일별 추이·발생 구분 도넛·상태별 클릭 막대를 구현했다. API daily 집계는 목록 페이지와 독립적이며 같은 기간·상태·발생 구분을 적용한다. KST 경계·0건·전체 집계 검증 포함 BE 35개 통과. 로그인은 기존 메인 로그인에서 마스터 이메일과 서버 실행 시 지정한 비밀번호를 사용한다.
+- 추가 요청: 환경변수 기반 단일 마스터 초기화·재사용, 기존 비밀번호 불일치/데모 승격 거절, 비밀번호 숨김 입력 BE 실행 스크립트를 구현했다. 실제 DB 계정 생성은 사용자가 비밀번호를 입력한 실행 시 수행되며 아직 하지 않았다.
+- 사용자가 오류 대시보드 설계를 확인한 후 FE/BE 구현을 진행했다. `diagnostics` 모듈·V5·`/admin/errors`·API 클라이언트·계약·설정 예시를 추가했다.
+- 마스터 추가 후 BE 전체 34개, FE typecheck/lint/build, 임시 H2 서버를 이용한 Next 프록시 HTTP 통합 검증 통과. 기존 회원 생성→계좌 생성→조회와 상태 코드 재현·집계·일반 회원 차단을 확인했다. 마스터는 별도 통합 테스트에서 자동 생성→실제 로그인→관리자 조회를 검증했다.
+- Chrome 접근성 트리의 미인증 화면은 확인했다. 브라우저 보호 화면/좌표 입력 불가로 관리자 화면·모달·사이드바·모바일·키보드의 최종 육안 확인은 남았다. 수동 화면 테스트를 통과로 표시하지 않았다.
+- 기존 수정 문서는 보존했다. 운영 DB 변경·외부 배포는 하지 않았다. 상세 근거와 사용 설정은 `error-dashboard-verification.md`에 기록했다.
+
 ## 현재 목표 (2026-12-03)
 
-**공개 배포 완료·후속 검증 중 (2026-12-03).** 사용자의 재개·Render 무료 계획 승인 후 FE/BE/DB를 연결했다. 서비스는 https://assetflow-portfolio.vercel.app 이다. 사용자 추가 요청에 따라 키 노출·인증 경계 점검과 README 최신화도 수행한다. 아래 중단 시점 기록은 이전 상태다.
+**공개 배포·README 최신화·기본 보안 검증 완료 (2026-12-03).** 서비스는 https://assetflow-portfolio.vercel.app 이다. 사용자의 무료 배포와 추가 보안 질문·README 변경 요청을 처리했다. 아래 중단 시점 기록은 이전 상태다.
 
 ### 현재 작업 상태
 
+- 로컬 이력 동기화 완료(2026-12-03): 사용자 진행 요청 후 로컬 a50719b(8bea5cc 포함)의 전체 이력 bundle, index/config, binary patch, 작업 파일116개를 Git에서 제외된 `.local-tools/git-reconcile/`에 백업하고 검증했다. GitHub main이7c5a6d7인 것을 재확인한 뒤 fetch와 mixed reset으로 로컬 main/index만 맞췄다. 작업 파일116개의 바이트 일치를 확인했으며 원격 push·force push는 하지 않았다. 로컬/원격 ahead·behind는0/0이고, 프로젝트 범위의 커밋 이메일은 확인된 GitHub noreply로 설정했다. 아래의 이력 분기 주의 문구는 이 동기화 이전 기록이다.
+- 동기화 후 현재 파일116개·이력 고유 파일202개 공개 검사 탐지0, Git 연결 무결성·diff 공백 검사 통과. 앱 변경 없이 이력과 문서만 정리했으므로 빌드·서비스 검증은 반복하지 않았다. 완료 기록4개 문서만 미커밋 상태이며 로컬에서 일반 커밋으로 후속 작업할 수 있다.
 - Render Blueprint exs-dc8gljbrjlhs73f9ttag, My Workspace, 무료 Singapore 서비스 srv-dc8gmd6i0phs73cksm80(assetflow-api-glzs). DB 설정 형식 오류를 세 환경변수 병합 수정으로 해결했고 dep-dc8groec6qcc73f09n7g가 live다. BE 코드는 f6e1dbc, Blueprint 자동 동기화·BE 자동 배포는 off다. Neon DB에 V1~V4 적용과 인증서·호스트 검증 직접 JDBC 연결을 확인했다. 비밀 값은 파일·로그에 남기지 않았다.
 - Vercel은 연결 도구의404가 계속돼 대시보드로 Git 연결·API_ORIGIN(운영/미리보기)·f6e1dbc 운영 배포를 완료했다. dpl_xLxXs47wr61GFLgcjkX78XxhGuFp가 Ready이며 무료 주소 assetflow-portfolio.vercel.app을 설정했다. 이전 임시 주소는307 연결로 보존했다. Chrome 화면 조작도 다시 정상 동작했다.
 - 외부 FE/BE health200·UP, 공개 브라우저 데모·조회, 별도 가상 계정의 인증/CSRF/소유권/거래 저장·수정·멱등성·이체 등33항목과 공개 JS7개 키 표식 탐지를 통과했다. 쿠키는 HttpOnly/Secure/SameSite Strict다. 탈취된 쿠키의 로그아웃 후 재사용이 만료까지 가능한 한계는 실제로 확인했고 README에 명시했다. 외부 백업 복원·전체 침투·부하 검증은 하지 않았다.
 - README·배포·아키텍처·결정·이력·검증 문서의 오래된 로컬 전용 문구를 갱신했다. FE 화면의 개발 환경 표기를 포트폴리오 문구로 바꾸고 기본 보안 헤더를 추가했다. typecheck/lint/production build 통과. API 계약과 Java 코드는 변경하지 않았다.
-- 다음: FE build 확인 → 별도 후보에서 수정 파일만 일반 커밋·push → GitHub CI/Vercel 새 배포 확인 → 공개 헤더·화면 새로고침·가상 거래 저장 유지 확인 → 최종 상태 기록. 원본 HEAD/index를 reset하지 않고 기존 사용자 staged 변경은 유지한다.
+- 최종 공개 FE/README 커밋은7c5a6d72a82b5fae62b6ac99380bc862c3840099다. GitHub Verify 실행47053973146 success, Vercel assetflow-portfolio 배포 상태success를 확인했다. 공개 X-Frame-Options DENY/nosniff/CSP frame-ancestors·base-uri·object-src/참조자·기능 정책/HSTS 응답을 확인했다. 최종 JS7개 키 표식 탐지0, npm audit 전체0건이다.
+- 최종 브라우저에서 공개 문구·로그인 복원과 가상 지출1.25 저장을 확인했다. 새로고침 후 거래/총자산4837498.25/저축1199998.75가 유지됐고 console error/warn은 없었다. API/계정 검증은 별도 가상 데이터로 수행했으며 실제 은행 연동이나 실제 금전 이동은 없다.
+- 최종 결과를 기록한 이후 로컬 PLAN/verification만 추가 갱신했다. 배포 소스와 공개 README는7c5a6d7이다. 마지막 확인에서 로컬에8bea5cc(부모 d2f42d0) 커밋이 생긴 것을 발견했고 그대로 보존했다. 이 작업에서는 원본 reset이나 index 초기화를 하지 않았다. 원본116개 파일과 배포본을 대조해 앱/README는 동일하고 PLAN/verification만 최종 기록 차이임을 확인했다. 로컬과 원격 이력은 다르므로 원본에서 임의 pull/force push하지 않고 후속 작업 전에 보존 계획을 세워 대조한다.
+- 남은 범위: 탈취 JWT 즉시 폐기·스크립트 nonce CSP·데모 자동 정리·외부 백업 복원·부하/침투시험. 현재 적용됐다고 주장하지 않는다. 기본 보안 검증이 전체 무결성이나 키 유출 부재의 보증은 아니다.
 
 ### 중단 시점의 최신 상태
 

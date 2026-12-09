@@ -1,5 +1,5 @@
 /** BE의 DTO와 일치하는 FE 타입. API 변경 시 양쪽 타입을 함께 수정한다. */
-export type Member = { id: number; email: string; nickname: string };
+export type Member = { id: number; email: string; nickname: string; role: "USER" | "ADMIN" };
 export type AccountType = "CHECKING" | "SAVINGS" | "CASH";
 export type Account = {
   id: number;
@@ -11,7 +11,7 @@ export type Account = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public traceId?: string, public runId?: string) {
     super(message);
   }
 }
@@ -27,26 +27,39 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     // BE가 제공하는 {message}를 우선 사용하고, 예상치 못한 응답은 기본 오류로 처리한다.
     const body = await response.json().catch(() => null) as { message?: string } | null;
-    if (response.status === 401 && !path.startsWith("/auth/")) {
+    const runId = response.headers.get("X-Error-Test-Id") ?? undefined;
+    if (response.status === 401 && !path.startsWith("/auth/") && !runId) {
       window.dispatchEvent(new Event("assetflow:unauthorized"));
     }
-    throw new ApiError(response.status, body?.message ?? `요청 실패 (${response.status})`);
+    throw new ApiError(response.status, body?.message ?? `요청 실패 (${response.status})`, response.headers.get("X-Trace-Id") ?? undefined, runId);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
-async function mutate<T>(path: string, method: "POST" | "PATCH", body?: unknown, key?: string): Promise<T> {
+async function mutate<T>(path: string, method: "POST" | "PATCH", body?: unknown, key?: string, timeoutMs?: number): Promise<T> {
   // JWT 쿠키는 브라우저가 보내고 변경 요청에는 서버가 발급한 CSRF 토큰을 추가한다.
-  const csrf = await request<{ token: string; headerName: string }>("/auth/csrf");
+  const csrf = await request<{ token: string; headerName: string }>("/auth/csrf", timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : undefined);
   return request<T>(path, {
     method,
     headers: { [csrf.headerName]: csrf.token, ...(key ? { "Idempotency-Key": key } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
 }
 
 export const assetApi = {
+  errorDashboard: (days: number, status: string, source: string, page: number) => request<ErrorDashboard>(`/admin/errors?days=${days}&source=${encodeURIComponent(source)}&page=${page}${status ? `&status=${encodeURIComponent(status)}` : ""}`, { signal: AbortSignal.timeout(15000) }),
+  runErrorTest: async (status: number): Promise<ErrorTestResult> => {
+    try {
+      const body = await mutate<{ message: string; runId: string }>(`/admin/error-tests/${status}`, "POST", undefined, undefined, 15000);
+      return { status: 200, message: body.message, runId: body.runId };
+    } catch (error) {
+      if (error instanceof ApiError && error.runId) return { status: error.status, message: error.message, runId: error.runId, traceId: error.traceId };
+      throw error;
+    }
+  },
+  reviewErrorTest: (id: string, review: "PASS" | "FAIL" | "PENDING") => mutate<void>(`/admin/error-tests/${encodeURIComponent(id)}`, "PATCH", { review }, undefined, 15000),
   demo: () => mutate<Member>("/auth/demo", "POST"),
   listTransactions: (accountId: number, page = 0) => request<TransactionPage>(`/accounts/${accountId}/transactions?page=${page}&size=10`),
   createTransaction: (accountId: number, body: TransactionInput, key: string) => mutate<Transaction>(`/accounts/${accountId}/transactions`, "POST", body, key),
@@ -74,3 +87,8 @@ export type TransactionPage = { content: Transaction[]; page: number; size: numb
 export type TransferInput = { fromAccountId: number; toAccountId: number; amount: string; occurredAt: string; memo: string };
 export type Transfer = { transferId: string; outgoing: Transaction; incoming: Transaction };
 export type MonthlySummary = { month: string; income: string; expense: string; net: string; timezone: string };
+
+export type ErrorEvent = { id: string; occurredAt: string; status: number; path: string; durationMs: number; testRunId: string | null };
+export type ErrorRun = { id: string; occurredAt: string; memberId: number; expectedStatus: number; actualStatus: number | null; durationMs: number | null; review: "PASS" | "FAIL" | "PENDING" };
+export type ErrorDashboard = { counts: { status: number; count: number }[]; events: ErrorEvent[]; total: number; page: number; size: number; latestAt: string | null; runs: ErrorRun[]; testsEnabled: boolean; daily: { date: string; actual: number; test: number }[] };
+export type ErrorTestResult = { status: number; message: string; runId: string; traceId?: string };

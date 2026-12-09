@@ -1,5 +1,13 @@
 # 아키텍처 이해하기
 
+## 오류 분석·검증 모듈
+- `diagnostics/controller`는 HTTP·관리자 검증 진입, `service`는 DB ADMIN 등급 확인·조회 조건·실행 제한, `repository`는 JdbcTemplate 기반 보고서 저장·집계를 담당합니다.
+- `ErrorCaptureFilter`는 Security 필터 바깥에서 실제 응답 상태를 관찰해 인증 필터의 401/403과 MVC 400/500을 함께 수집합니다. 수집은 별도 트랜잭션이며 업무 트랜잭션 롤백과 분리합니다.
+- V5는 `error_events`, `error_test_runs`만 추가합니다. 기존 자산 데이터와 JPA 검증 설정은 유지합니다. 보고서에는 Entity를 반환하지 않고 record DTO를 사용합니다.
+- `/admin/errors`는 FE 대시보드, `lib/api.ts`는 관리자 API와 의도적 401 구분, 상세 모달은 HTTP 검증과 수동 화면 확인의 분리를 담당합니다.
+- 운영 설정·수집 한계·응답 DTO는 `api-contract.md`의 내부 어드민 절을 참고합니다.
+- V6는 `members.role`(USER/ADMIN)을 추가합니다. 서버는 매 관리자 요청마다 DB 등급을 확인하며 초기화 환경변수·메모리 ID·클라이언트 저장소로 권한을 판단하지 않습니다. FE는 MemberResponse.role로 메뉴를 표시합니다.
+
 ## 포트폴리오 구현 현황
 - AccountService는 BalanceService의 원장 집계로 현재 잔액을 응답한다. 초기 잔액은 덮어쓰지 않는다.
 - FinancialTransactionService는 소유권·목록 조회, LedgerService는 등록·수정·이체와 계좌 잠금, OperationService는 성공 요청 중복 방지를 담당한다.

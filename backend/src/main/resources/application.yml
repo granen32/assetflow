@@ -15,6 +15,12 @@ server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${PORT:8080}
 assetflow:
+  master:
+    enabled: ${MASTER_ENABLED:false}
+    email: ${MASTER_EMAIL:master@assetflow.local}
+    password: ${MASTER_PASSWORD:}
+  admin:
+    error-tests-enabled: ${ERROR_TESTS_ENABLED:false}
   auth:
     jwt-secret: ${JWT_SECRET}
     cookie-secure: ${AUTH_COOKIE_SECURE:false}

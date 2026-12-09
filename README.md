@@ -21,6 +21,21 @@
 - 월별 수입·지출·순수입(Asia/Seoul), 이체 제외
 - 방문자별 독립 가상 계정과 샘플 데이터를 만드는 데모 체험
 
+## 오류 분석 어드민 (로컬 신규 구현)
+- `/admin/errors`에서 일별 추이 그래프·실제/테스트 오류 비율·상태별 막대그래프와 검증 보고서를 조회합니다. 막대 클릭으로 필터링할 수 있습니다. 사이드바에서 400/401/403/500과 정상 응답을 재현하고, 모달에서 HTTP 결과와 수동 화면 확인을 구분합니다.
+- DB의 `members.role=ADMIN`인 비밀번호 가입 회원만 접근할 수 있습니다. 일반 가입·데모는 USER이며 FE도 관리자에게만 메뉴를 표시합니다. 오류 재현은 `ERROR_TESTS_ENABLED=true`일 때만 활성화됩니다.
+- V5는 보고서 테이블, V6는 회원 role을 추가하며 기존 회원은 USER로, 자산 데이터는 그대로 보존합니다. 신규 기능은 공개 서비스에 아직 배포하지 않았습니다.
+- [검증 결과와 사용 설정](docs/error-dashboard-verification.md), [API 계약](docs/api-contract.md)을 참고하세요.
+
+마스터 계정은 `MASTER_ENABLED=true`, `MASTER_EMAIL=master@assetflow.local`, `MASTER_PASSWORD`를 BE 환경에 설정하고 시작하면 한 번 생성됩니다. 비밀번호는 12자 이상·UTF-8 72바이트 이하가 필요하며 기존 계정을 덮어쓰지 않습니다. 로컬에서는 기존 JWT/DB 환경변수를 설정한 터미널에서 다음 PowerShell 스크립트를 실행하면 비밀번호를 숨겨 입력받고 BE를 시작합니다. 이미 실행 중인 로컬 BE는 먼저 종료하세요.
+
+```powershell
+.\scripts\start-master.ps1
+# 다른 이메일: .\scripts\start-master.ps1 -Email 'admin@example.com'
+```
+
+이 스크립트는 최초 ADMIN을 DB에 저장할 때만 사용합니다. 이후에는 MASTER 설정 없이 평소대로 BE를 실행하고 같은 계정으로 로그인하면 됩니다. 로그인 후 `/admin/errors`로 이동합니다. 스크립트는 비밀번호를 파일에 저장하지 않으며 종료 후 원래 환경변수를 복원합니다. 기존 일반 회원을 직접 관리자 DB 작업으로 승격하는 방법은 [관리자 계정 안내](docs/admin-accounts.md)를 참고하세요.
+
 ## 구조
 ```text
 Browser → Next.js /api proxy → Spring Boot → PostgreSQL

@@ -146,6 +146,7 @@ export default function Home() {
           <a className="nav-item" href="#accounts"><Wallet size={19}/> 내 계좌</a>
           <a className="nav-item" href="#transactions"><ArrowUpRight size={19}/> 거래 내역</a>
           <a className="nav-item" href="#analysis"><BarChart3 size={19}/> 월별 요약</a>
+          {member?.role === "ADMIN" && <a className="nav-item" href="/admin/errors"><ShieldCheck size={19}/> 오류 검증 어드민</a>}
         </nav>
         <div className="sidebar-bottom"><div className="learning-badge"><ShieldCheck size={18}/><div><b>개인 자산 관리</b><small>수입·지출·이체를 한눈에</small></div></div><p>AssetFlow v0.1.0</p></div>
       </aside>
