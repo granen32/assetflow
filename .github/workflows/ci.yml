@@ -32,6 +32,15 @@ jobs:
           TEST_DB_USERNAME: assetflow
           TEST_DB_PASSWORD: ci-only-password
         run: sh gradlew test --tests com.assetflow.transaction.LedgerIntegrationTest --rerun-tasks --no-daemon
+      - name: Prepare isolated PostgreSQL board database
+        run: docker exec ${{ job.services.postgres.id }} createdb -U assetflow assetflow_board_test
+      - name: PostgreSQL board and authorization tests
+        working-directory: backend
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/assetflow_board_test
+          TEST_DB_USERNAME: assetflow
+          TEST_DB_PASSWORD: ci-only-password
+        run: sh gradlew test --tests com.assetflow.board.BoardIntegrationTest --rerun-tasks --no-daemon
   frontend:
     runs-on: ubuntu-latest
     steps:
