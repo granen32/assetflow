@@ -19,10 +19,12 @@ public class TokenService {
     private static final Duration LIFETIME = Duration.ofMinutes(30);
     private final JwtEncoder encoder;
     private final boolean secure;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-    public TokenService(JwtEncoder encoder, @Value("${assetflow.auth.cookie-secure}") boolean secure) {
+    public TokenService(JwtEncoder encoder, @Value("${assetflow.auth.cookie-secure}") boolean secure, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.encoder = encoder;
         this.secure = secure;
+        this.jdbc = jdbc;
     }
 
     public ResponseCookie loginCookie(Long memberId) {
@@ -30,6 +32,7 @@ public class TokenService {
         // subject는 인증된 회원의 식별자다. 이메일·비밀번호 등 불필요한 정보는 토큰에 넣지 않는다.
         // JWT는 서명으로 위조를 확인하는 데이터이지, 내용이 암호화된 비밀 저장소가 아니다.
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(ISSUER).subject(memberId.toString())
+                .claim("ver", jdbc.queryForObject("SELECT auth_version FROM members WHERE id=?", Long.class, memberId))
                 .issuedAt(now).expiresAt(now.plus(LIFETIME)).build();
         String token = encoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();

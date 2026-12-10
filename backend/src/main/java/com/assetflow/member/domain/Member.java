@@ -29,6 +29,9 @@ public class Member {
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 10)
     private MemberRole role = MemberRole.USER;
+    @Column(nullable = false)
+    private long authVersion;
+    public long getAuthVersion() { return authVersion; }
 
     /** 신뢰된 서버 초기화에서만 사용한다. 공개 가입·프로필 DTO는 등급을 받지 않는다. */
     public void grantAdmin() {
@@ -72,4 +75,8 @@ public class Member {
     public String getEmail() { return email; }
     public String getNickname() { return nickname; }
     public String getPasswordHash() { return passwordHash; }
+    public void replacePasswordHash(String hash) {
+        passwordHash = java.util.Objects.requireNonNull(hash);
+        authVersion = Math.incrementExact(authVersion);
+    }
 }

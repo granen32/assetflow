@@ -45,11 +45,24 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKeySpec key) {
+    JwtDecoder jwtDecoder(SecretKeySpec key, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         // 서명에 사용할 알고리즘을 고정하고, 기본 시간 검증에 발급자 검증을 추가한다.
         // 여기서 파싱된 Jwt만 @AuthenticationPrincipal로 Controller에 전달된다.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TokenService.ISSUER));
+        org.springframework.security.oauth2.core.OAuth2TokenValidator<org.springframework.security.oauth2.jwt.Jwt> version = jwt -> {
+            try {
+                long id = Long.parseLong(jwt.getSubject());
+                Object claim = jwt.getClaims().get("ver");
+                // 기존 서명 JWT는 버전 0으로 취급하고 비밀번호 변경 시 무효화한다.
+                long tokenVersion = claim == null ? 0 : ((Number) claim).longValue();
+                Long stored = jdbc.queryForObject("SELECT auth_version FROM members WHERE id=?", Long.class, id);
+                if (stored != null && stored == tokenVersion) return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success();
+            } catch (RuntimeException ignored) { /* fail closed */ }
+            return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                    new org.springframework.security.oauth2.core.OAuth2Error("invalid_token", "로그인이 변경되었거나 만료되었습니다.", null));
+        };
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(TokenService.ISSUER), version));
         return decoder;
     }
 

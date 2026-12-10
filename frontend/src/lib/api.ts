@@ -37,7 +37,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function mutate<T>(path: string, method: "POST" | "PATCH", body?: unknown, key?: string, timeoutMs?: number): Promise<T> {
+async function mutate<T>(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown, key?: string, timeoutMs?: number): Promise<T> {
   // JWT 쿠키는 브라우저가 보내고 변경 요청에는 서버가 발급한 CSRF 토큰을 추가한다.
   const csrf = await request<{ token: string; headerName: string }>("/auth/csrf", timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : undefined);
   return request<T>(path, {
@@ -49,6 +49,13 @@ async function mutate<T>(path: string, method: "POST" | "PATCH", body?: unknown,
 }
 
 export const assetApi = {
+  boardList: (page = 0, deleted = false) => request<BoardPage<BoardItem>>(`/board/posts?page=${page}&deleted=${deleted}`),
+  boardGet: (id: number) => request<BoardDetail>(`/board/posts/${id}`),
+  boardCreate: (body: {title:string;body:string}) => mutate<BoardDetail>("/board/posts", "POST", body),
+  boardUpdate: (id: number, body: {title:string;body:string;version:number}) => mutate<BoardDetail>(`/board/posts/${id}`, "PATCH", body),
+  boardDelete: (id: number, version: number) => mutate<void>(`/board/posts/${id}?version=${version}`, "DELETE"),
+  boardHistory: (id: number, page = 0) => request<BoardPage<BoardHistory>>(`/board/posts/${id}/history?page=${page}`),
+  changePassword: (currentPassword: string, newPassword: string) => mutate<void>("/auth/password", "PATCH", { currentPassword, newPassword }),
   errorDashboard: (days: number, status: string, source: string, page: number) => request<ErrorDashboard>(`/admin/errors?days=${days}&source=${encodeURIComponent(source)}&page=${page}${status ? `&status=${encodeURIComponent(status)}` : ""}`, { signal: AbortSignal.timeout(15000) }),
   runErrorTest: async (status: number): Promise<ErrorTestResult> => {
     try {
@@ -92,3 +99,8 @@ export type ErrorEvent = { id: string; occurredAt: string; status: number; path:
 export type ErrorRun = { id: string; occurredAt: string; memberId: number; expectedStatus: number; actualStatus: number | null; durationMs: number | null; review: "PASS" | "FAIL" | "PENDING" };
 export type ErrorDashboard = { counts: { status: number; count: number }[]; events: ErrorEvent[]; total: number; page: number; size: number; latestAt: string | null; runs: ErrorRun[]; testsEnabled: boolean; daily: { date: string; actual: number; test: number }[] };
 export type ErrorTestResult = { status: number; message: string; runId: string; traceId?: string };
+
+export type BoardItem = {id:number;authorId:number;authorName:string;title:string;createdAt:string;updatedAt:string;version:number};
+export type BoardDetail = BoardItem & {body:string;canEdit:boolean};
+export type BoardHistory = {id:number;actorId:number;actorName:string;action:"CREATE"|"UPDATE"|"DELETE";title:string;body:string;postVersion:number;occurredAt:string};
+export type BoardPage<T> = {content:T[];page:number;size:number;totalElements:number;totalPages:number};

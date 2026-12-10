@@ -35,7 +35,8 @@ function inspect(file, bytes, revision = "worktree") {
     }
     const assignment = line.match(/(?:JWT_SECRET|jwt-secret)\s*[:=]\s*["']?([^\s"',}]+)/i);
     const generatedPowerShellKey = /^\s*\$env:JWT_SECRET\s*=\s*\[Convert\]::ToBase64String\(\$[A-Za-z_]\w*\)\s*$/.test(line);
-    const knownTestKey = file === "backend/src/test/java/com/assetflow/auth/AuthIntegrationTest.java"
+    // 공개된 고정 테스트 fixture만 예외다. 운영 소스와 다른 실제 키는 계속 탐지한다.
+    const knownTestKey = file.startsWith("backend/src/test/java/")
       && assignment?.[1] === "integration-test-secret-at-least-32-bytes";
     if (assignment && !assignment[1].startsWith("${") && !generatedPowerShellKey && !knownTestKey) {
       findings.push({ revision, file, line: index + 1, rule: "literal JWT signing secret" });

@@ -5,6 +5,7 @@ import { ArrowUpRight, BarChart3, ChevronDown, CircleHelp, CreditCard, LayoutDas
 import { Account, AccountType, ApiError, Member, assetApi } from "@/lib/api";
 
 import ProfileEditor from "@/components/ProfileEditor";
+import PasswordChangeModal from "@/components/PasswordChangeModal";
 import ModalFrame from "@/components/ModalFrame";
 import TransactionWorkspace from "@/components/TransactionWorkspace";
 import { formatMoney as money, sumMoney, validAmount } from "@/lib/money";
@@ -12,6 +13,7 @@ import { formatMoney as money, sumMoney, validAmount } from "@/lib/money";
 const accountLabels: Record<AccountType, string> = { CHECKING: "입출금", SAVINGS: "저축", CASH: "현금" };
 const accountColors = ["purple", "orange", "blue", "green"];
 export default function Home() {
+  const [changingPassword, setChangingPassword] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [member, setMember] = useState<Member | null>(null);
   const memberId = member?.id ?? null;
@@ -64,6 +66,7 @@ export default function Home() {
       }
     }).finally(() => { if (active) { setSessionLoading(false); setLoading(false); } });
     const expire = () => {
+      setChangingPassword(false);
       sessionVersion.current += 1;
       setEditingProfile(false); setMember(null); setAccounts([]); setSelectedAccount(null); setModal("login"); setPassword(""); setLoading(false); setSaving(false); setAccountLoadFailed(false);
       setError("로그인이 만료되었습니다. 다시 로그인해 주세요.");
@@ -146,13 +149,14 @@ export default function Home() {
           <a className="nav-item" href="#accounts"><Wallet size={19}/> 내 계좌</a>
           <a className="nav-item" href="#transactions"><ArrowUpRight size={19}/> 거래 내역</a>
           <a className="nav-item" href="#analysis"><BarChart3 size={19}/> 월별 요약</a>
+          <a className="nav-item" href="/board"><LayoutDashboard size={19}/> 내부 게시판</a>
           {member?.role === "ADMIN" && <a className="nav-item" href="/admin/errors"><ShieldCheck size={19}/> 오류 검증 어드민</a>}
         </nav>
         <div className="sidebar-bottom"><div className="learning-badge"><ShieldCheck size={18}/><div><b>개인 자산 관리</b><small>수입·지출·이체를 한눈에</small></div></div><p>AssetFlow v0.1.0</p></div>
       </aside>
 
       <div className="main-area" id="dashboard">
-        <header className="topbar"><span className="crumb">내 워크스페이스 <span>/</span> <b>대시보드</b></span><div className="top-actions"><span className="env-pill"><span className="dot"/> 포트폴리오 데모</span>{member ? <><button className="profile" disabled={saving} onClick={() => { setError(""); setEditingProfile(true); }} aria-label={`${nickname}님 프로필 수정`} title="프로필 수정">{nickname.slice(0, 1)}</button><button className="outline-button" disabled={saving} onClick={() => void logout()}>로그아웃</button></> : <button className="outline-button" disabled={sessionLoading} onClick={() => { setError(""); setModal("login"); }}>로그인</button>}</div></header>
+        <header className="topbar"><span className="crumb">내 워크스페이스 <span>/</span> <b>대시보드</b></span><div className="top-actions"><span className="env-pill"><span className="dot"/> 포트폴리오 데모</span>{member ? <><button className="profile" disabled={saving} onClick={() => { setError(""); setEditingProfile(true); }} aria-label={`${nickname}님 프로필 수정`} title="프로필 수정">{nickname.slice(0, 1)}</button><button className="outline-button" disabled={saving} onClick={() => setChangingPassword(true)}>비밀번호 변경</button><button className="outline-button" disabled={saving} onClick={() => void logout()}>로그아웃</button></> : <button className="outline-button" disabled={sessionLoading} onClick={() => { setError(""); setModal("login"); }}>로그인</button>}</div></header>
         <main className="content">
           <div className="page-heading"><div><div className="eyebrow">FINANCIAL OVERVIEW</div><h1>{nickname ? `${nickname}님의 자산 현황` : "내 자산, 한눈에 관리하세요"}</h1><p>자산의 흐름을 명확하게 파악하고 더 나은 재무 습관을 만들어 보세요.</p></div><button className="primary-button" disabled={sessionLoading || saving} onClick={openAccount}><Plus size={17}/>{memberId !== null ? "새 계좌 추가" : "시작하기"}</button></div>
 
@@ -183,6 +187,10 @@ export default function Home() {
         </main>
       </div>
 
+      {changingPassword && member && <PasswordChangeModal onClose={() => setChangingPassword(false)} onChanged={() => {
+        window.dispatchEvent(new Event("assetflow:unauthorized"));
+        setError("비밀번호를 변경했습니다. 새 비밀번호로 다시 로그인해 주세요.");
+      }}/>}
       {editingProfile && member && <ProfileEditor member={member} onClose={() => setEditingProfile(false)} onSave={async nickname => { const version = sessionVersion.current; const updated = await assetApi.updateNickname(nickname); if (version !== sessionVersion.current) throw new Error("로그인 상태가 변경되었습니다."); setMember(updated); return updated; }}/>}
       {modal && <ModalFrame key={modal} labelledBy="modal-title" busy={saving} onClose={() => { setModal(null); setPassword(""); setError(""); }}>
         <div className="modal-heading"><div><h2 id="modal-title">{modal === "login" ? "로그인" : modal === "register" ? "회원가입" : modal === "rename" ? "계좌 이름 변경" : "새 계좌 추가"}</h2><p>{modal === "account" || modal === "rename" ? "계좌의 기본 정보를 입력해 주세요." : "이메일과 비밀번호로 내 자산을 관리하세요."}</p></div><button className="icon-button" disabled={saving} onClick={() => { setModal(null); setPassword(""); setError(""); }} aria-label="닫기"><X size={20}/></button></div>

@@ -73,4 +73,11 @@ public class AuthController {
         // 쿠키의 문자열을 직접 믿지 않는다. 필터가 검증한 JWT의 subject로 현재 회원을 조회한다.
         return members.get(Long.valueOf(jwt.getSubject()));
     }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/password")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody com.assetflow.auth.dto.ChangePasswordRequest request) {
+        auth.changePassword(Long.parseLong(jwt.getSubject()), request);
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, tokens.logoutCookie().toString()).build();
+    }
 }

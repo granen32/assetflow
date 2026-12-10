@@ -53,7 +53,8 @@ class ReportIntegrationTest {
     @BeforeEach void clear() {
         jdbc.update("DELETE FROM error_events");
         jdbc.update("DELETE FROM error_test_runs");
-        jdbc.update("DELETE FROM members WHERE id=1001");
+        jdbc.update("DELETE FROM members WHERE id IN (1001,1002)");
+        jdbc.update("INSERT INTO members(id,email,nickname,created_at,password_hash) VALUES(1002,'report-user@example.test','user',CURRENT_TIMESTAMP,'test-only')");
         jdbc.update("INSERT INTO members(id,email,nickname,created_at,password_hash) VALUES(1001,'report-admin@example.test','관리자',CURRENT_TIMESTAMP,'test-only')");
         jdbc.update("UPDATE members SET role='ADMIN' WHERE id=1001");
     }

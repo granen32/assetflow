@@ -13,6 +13,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final class Window { long minute; int count; Window(long minute) { this.minute = minute; } }
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if ("PATCH".equals(request.getMethod()) && "/api/v1/auth/password".equals(request.getRequestURI())) return false;
         return !"POST".equals(request.getMethod()) || !java.util.Set.of("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/demo").contains(request.getRequestURI());
     }
     @Override

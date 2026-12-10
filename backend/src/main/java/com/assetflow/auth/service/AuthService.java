@@ -63,4 +63,18 @@ public class AuthService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "비밀번호는 UTF-8 기준 72바이트 이하여야 합니다.");
         }
     }
+
+    @Transactional
+    public void changePassword(long memberId, com.assetflow.auth.dto.ChangePasswordRequest request) {
+        validatePasswordBytes(request.currentPassword());
+        validatePasswordBytes(request.newPassword());
+        Member member = members.findLockedById(memberId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+        if (member.getPasswordHash() == null) throw new BusinessException(HttpStatus.FORBIDDEN, "데모 계정은 비밀번호를 변경할 수 없습니다.");
+        if (!passwords.matches(request.currentPassword(), member.getPasswordHash()))
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "현재 비밀번호를 확인해 주세요.");
+        if (passwords.matches(request.newPassword(), member.getPasswordHash()))
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "현재와 다른 비밀번호를 입력해 주세요.");
+        member.replacePasswordHash(passwords.encode(request.newPassword()));
+    }
 }
