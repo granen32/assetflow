@@ -1,5 +1,20 @@
 # 아키텍처 이해하기
 
+## 프론트엔드 기능과 공통 모듈
+- `src/app`: App Router 진입점, 루트 레이아웃, 전환 로딩·오류 경계. page는 feature 화면을 렌더링한다.
+- `src/feature/<기능>`: 화면·스타일·기능별 타입과 화면별 API 모듈. `auth`, `accounts`, `dashboard`, `transactions`, `board`, `diagnostics`로 구분한다.
+- 각 feature의 `controller/`: 입력 검증, 상태, 이벤트, Query/Mutation과 캐시 무효화. 화면은 controller 훅을 사용하며 API를 직접 호출하지 않는다.
+- API 호출 파일은 feature 최상위에 둔다. 인증은 `session.api.ts`, `profile.api.ts`, `password.api.ts`, 거래는 `transactions.api.ts`, `summary.api.ts`로 화면 책임을 나눈다.
+- `src/core/api/http.ts`: 쿠키·CSRF·오류·요청 취소·시간 제한 등 공통 HTTP 처리. core는 feature 타입이나 비즈니스 로직에 의존하지 않는다.
+- `src/core/query`: 요청 간 공유하지 않는 QueryClient와 Provider. 회원별 query key, 30초 freshness, 5분 캐시 보관, 일시적인 조회 오류 1회 재시도, 변경 요청 자동 재시도 금지.
+- `src/core/components`, `src/core/utils`: 공통 모달·조회 상태 UI와 십진 금액 유틸.
+- 로그인·로그아웃·실제 401 시 진행 중 조회와 캐시를 폐기한다. 브라우저 저장소에 인증·금융 데이터를 영속화하지 않는다. 의도적 오류 테스트 401은 세션 만료에서 제외한다.
+- 거래 저장 후 계좌·거래·요약을, 게시글 변경 후 목록·상세·이력을 무효화한다. 폼 초안과 모달은 controller의 로컬 상태이며 서버 응답을 별도 전역 store에 복제하지 않는다.
+- 조회 실패는 빈 목록과 구분한다. 캐시가 있는 백그라운드 갱신은 기존 결과를 유지하고 갱신 중·실패 안내를 제공한다.
+- 화면 컨테이너는 controller를 한 번 호출하고 `components/`의 섹션·목록·입력 모달을 조합한다. 자식에서 같은 controller나 조회 훅을 다시 호출하지 않는다. 자식에는 필요한 데이터·로딩/오류 값·이벤트만 전달하고 Query 객체 전체를 넘기지 않는다.
+- 대시보드는 Sidebar/Header/AssetSummary/AccountsPanel/FormDialog, 거래는 MonthlyCashflow/TransactionList/TransactionTable/TransactionRow/EditorDialog, 게시판은 PostList/PostRow/Editor·Detail·HistoryDialog, 관리자는 Filters/Stats/EventsTable/RunsTable/TestDrawer/ReportDialog로 책임을 나눈다.
+- `RootLayout → QueryProvider → feature 화면 → 자식 컴포넌트`로 구성하며 서버 상태는 동일한 QueryClient를 공유한다. feature 컴포넌트는 기존 마크업·권한 조건·모달 조건·목록 key를 유지한다.
+
 ## 게시판과 비밀번호 변경
 - `board`는 controller/service/repository/domain/dto 계층을 사용합니다. BoardService의 트랜잭션 안에서 게시글 변경과 PostHistory 스냅샷을 함께 저장합니다. BoardPost의 `@Version`과 클라이언트 버전을 검사해 충돌을 409로 처리합니다.
 - `V7__community_and_password_sessions.sql`은 auth_version과 게시글·이력 테이블을 추가하며 기존 회원·계좌·거래는 보존합니다. 게시글 삭제는 deleted_at 표시이며 일반 상세에서 숨깁니다.
@@ -10,7 +25,7 @@
 - `diagnostics/controller`는 HTTP·관리자 검증 진입, `service`는 DB ADMIN 등급 확인·조회 조건·실행 제한, `repository`는 JdbcTemplate 기반 보고서 저장·집계를 담당합니다.
 - `ErrorCaptureFilter`는 Security 필터 바깥에서 실제 응답 상태를 관찰해 인증 필터의 401/403과 MVC 400/500을 함께 수집합니다. 수집은 별도 트랜잭션이며 업무 트랜잭션 롤백과 분리합니다.
 - V5는 `error_events`, `error_test_runs`만 추가합니다. 기존 자산 데이터와 JPA 검증 설정은 유지합니다. 보고서에는 Entity를 반환하지 않고 record DTO를 사용합니다.
-- `/admin/errors`는 FE 대시보드, `lib/api.ts`는 관리자 API와 의도적 401 구분, 상세 모달은 HTTP 검증과 수동 화면 확인의 분리를 담당합니다.
+- `/admin/errors`는 FE 대시보드, `feature/diagnostics/error-reports.api.ts`와 `core/api/http.ts`는 관리자 API와 의도적 401 구분, 상세 모달은 HTTP 검증과 수동 화면 확인의 분리를 담당합니다.
 - 운영 설정·수집 한계·응답 DTO는 `api-contract.md`의 내부 어드민 절을 참고합니다.
 - V6는 `members.role`(USER/ADMIN)을 추가합니다. 서버는 매 관리자 요청마다 DB 등급을 확인하며 초기화 환경변수·메모리 ID·클라이언트 저장소로 권한을 판단하지 않습니다. FE는 MemberResponse.role로 메뉴를 표시합니다.
 
@@ -18,7 +33,7 @@
 - AccountService는 BalanceService의 원장 집계로 현재 잔액을 응답한다. 초기 잔액은 덮어쓰지 않는다.
 - FinancialTransactionService는 소유권·목록 조회, LedgerService는 등록·수정·이체와 계좌 잠금, OperationService는 성공 요청 중복 방지를 담당한다.
 - SummaryService는 한국 시간의 월 경계로 일반 수입·지출을 집계한다. 이체는 총수입·지출에 포함하지 않는다.
-- FE TransactionWorkspace는 거래·이체·요약 UI, lib/api.ts는 API 계약, lib/money.ts는 십진 금액 처리를 담당한다.
+- FE `feature/transactions/TransactionWorkspace.tsx`는 거래·이체·요약 UI, 각 feature의 `*.api.ts`와 `types.ts`는 API 계약, `core/utils/money.ts`는 십진 금액 처리를 담당한다.
 - 아래 '첫 주'와 '인증 구현' 설명은 초기 설계의 배경이다. 현재 API 계약은 api-contract.md가 기준이다.
 
 ## 왜 모듈형 모놀리스인가?
@@ -27,8 +42,8 @@
 ## 요청 처리 흐름
 `Browser → Next.js (/api proxy) → Spring Controller → Service → Repository → PostgreSQL`
 
-- `frontend/src/app/page.tsx`: 화면 상태와 사용자 이벤트를 관리한다.
-- `frontend/src/lib/api.ts`: FE 공통 API 클라이언트와 DTO 타입을 정의한다.
+- `frontend/src/app/page.tsx`: 대시보드 화면 진입점이다. 화면은 feature, 상태와 사용자 이벤트는 feature/controller에서 관리한다.
+- `frontend/src/feature/*/*.api.ts`: 화면별 API 호출. 공통 HTTP 처리는 `frontend/src/core/api/http.ts`에 위임한다.
 - `frontend/next.config.ts`: 같은 출처의 `/api`를 BE로 프록시한다. 개발은 localhost:8080, 공개 배포는 빌드 시 지정한 API_ORIGIN을 사용한다. DB 자격증명·JWT 서명키는 프런트에 전달하지 않는다.
 
 - `Controller`: JSON을 DTO로 변환하고 `@Valid`로 형식을 검사한다.

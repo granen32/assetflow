@@ -1,6 +1,5 @@
 "use client";
-
-import type { ErrorDashboard } from "@/lib/api";
+import type { ErrorDashboard } from "@/feature/diagnostics/types";
 
 const label = (date: string) => date.slice(5).replace("-", "/");
 
@@ -22,20 +21,54 @@ export default function ErrorCharts({ data, onStatus }: {
   return <section className="error-charts" aria-label="오류 시각화 대시보드">
     <figure className="report-panel trend-chart">
       <figcaption><h2>오류 발생 추이</h2><p>선택 기간 전체 · 한국 시간 일별 집계 · 날짜 양 끝은 일부 시간 포함</p></figcaption>
-      <div className="chart-legend"><span><i className="actual-dot"/>실제 요청 오류</span><span><i className="test-dot"/>의도적 테스트</span></div>
+      <div className="chart-legend"><span><i className="actual-dot" />실제 요청 오류</span><span><i className="test-dot" />의도적 테스트</span></div>
       <svg viewBox="0 0 660 235" role="img" aria-labelledby="error-trend-title error-trend-description">
         <title id="error-trend-title">일별 오류 발생 추이</title>
         <desc id="error-trend-description">실제 요청 오류 {actual}건, 의도적 테스트 {test}건. 자세한 일별 값은 그래프 아래 데이터 표에서 확인할 수 있습니다.</desc>
         {[0, 0.5, 1].map(ratio => <g key={ratio}>
-          <line x1="44" y1={y(peak * ratio)} x2="624" y2={y(peak * ratio)} stroke="#eceef6"/>
+          <line
+            x1="44"
+            y1={y(peak * ratio)}
+            x2="624"
+            y2={y(peak * ratio)}
+            stroke="#eceef6"
+          />
           <text x="33" y={y(peak * ratio) + 4} textAnchor="end">{Number((peak * ratio).toFixed(1))}</text>
         </g>)}
-        {ticks.map(i => <text key={i} x={x(i)} y="217" textAnchor="middle">{label(data.daily[i].date)}</text>)}
-        <polyline points={line("actual")} fill="none" stroke="#7454e7" strokeWidth="3" strokeLinejoin="round"/>
-        <polyline points={line("test")} fill="none" stroke="#e79b48" strokeWidth="3" strokeDasharray="6 5" strokeLinejoin="round"/>
+        {ticks.map(i => <text
+          key={i}
+          x={x(i)}
+          y="217"
+          textAnchor="middle"
+        >{label(data.daily[i].date)}</text>)}
+        <polyline
+          points={line("actual")}
+          fill="none"
+          stroke="#7454e7"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points={line("test")}
+          fill="none"
+          stroke="#e79b48"
+          strokeWidth="3"
+          strokeDasharray="6 5"
+          strokeLinejoin="round"
+        />
         {data.daily.map((day, i) => <g key={day.date}>
-          <circle cx={x(i)} cy={y(day.actual)} r="4" fill="#7454e7"><title>{`${day.date} 실제 오류 ${day.actual}건`}</title></circle>
-          <circle cx={x(i)} cy={y(day.test)} r="3" fill="#e79b48"><title>{`${day.date} 테스트 오류 ${day.test}건`}</title></circle>
+          <circle
+            cx={x(i)}
+            cy={y(day.actual)}
+            r="4"
+            fill="#7454e7"
+          ><title>{`${day.date} 실제 오류 ${day.actual}건`}</title></circle>
+          <circle
+            cx={x(i)}
+            cy={y(day.test)}
+            r="3"
+            fill="#e79b48"
+          ><title>{`${day.date} 테스트 오류 ${day.test}건`}</title></circle>
         </g>)}
       </svg>
       {!total && <p className="chart-empty">현재 조회 조건에는 오류 기록이 없습니다.</p>}
@@ -44,16 +77,21 @@ export default function ErrorCharts({ data, onStatus }: {
 
     <figure className="report-panel distribution-chart">
       <figcaption><h2>발생 구분 비율</h2><p>동일한 조회 조건의 오류만 비교합니다.</p></figcaption>
-      <div className="error-donut" role="img" aria-label={`실제 요청 오류 ${actual}건 (${actualPercent}%), 테스트 오류 ${test}건 (${total ? 100 - actualPercent : 0}%)`} style={{ background: total ? `conic-gradient(#7454e7 0% ${actualPercent}%, #e79b48 ${actualPercent}% 100%)` : "#eceef5" }}>
+      <div
+        className="error-donut"
+        role="img"
+        aria-label={`실제 요청 오류 ${actual}건 (${actualPercent}%), 테스트 오류 ${test}건 (${total ? 100 - actualPercent : 0}%)`}
+        style={{ background: total ? `conic-gradient(#7454e7 0% ${actualPercent}%, #e79b48 ${actualPercent}% 100%)` : "#eceef5" }}
+      >
         <div><strong>{total.toLocaleString()}</strong><span>전체 오류</span></div>
       </div>
-      <dl className="donut-values"><div><dt><i className="actual-dot"/>실제 요청 오류</dt><dd>{actual.toLocaleString()}건 <small>{actualPercent}%</small></dd></div><div><dt><i className="test-dot"/>의도적 테스트</dt><dd>{test.toLocaleString()}건 <small>{total ? 100 - actualPercent : 0}%</small></dd></div></dl>
+      <dl className="donut-values"><div><dt><i className="actual-dot" />실제 요청 오류</dt><dd>{actual.toLocaleString()}건 <small>{actualPercent}%</small></dd></div><div><dt><i className="test-dot" />의도적 테스트</dt><dd>{test.toLocaleString()}건 <small>{total ? 100 - actualPercent : 0}%</small></dd></div></dl>
     </figure>
 
     <figure className="report-panel code-chart">
       <figcaption><h2>HTTP 상태별 발생 건수</h2><p>막대를 선택하면 해당 상태의 보고서로 필터링합니다.</p></figcaption>
       <div className="code-bars">{data.counts.length ? data.counts.map(item => <button key={item.status} onClick={() => onStatus(String(item.status))} aria-label={`HTTP ${item.status}, ${item.count}건. 이 상태로 필터`}>
-        <span className="code-label">HTTP {item.status}</span><span className="code-track"><span style={{ width: `${item.count / largest * 100}%` }} className={item.status >= 500 ? "server-error-bar" : "client-error-bar"}/></span><strong>{item.count.toLocaleString()}건</strong>
+        <span className="code-label">HTTP {item.status}</span><span className="code-track"><span style={{ width: `${item.count / largest * 100}%` }} className={item.status >= 500 ? "server-error-bar" : "client-error-bar"} /></span><strong>{item.count.toLocaleString()}건</strong>
       </button>) : <p className="chart-empty">표시할 상태 코드가 없습니다.</p>}</div>
     </figure>
   </section>;
