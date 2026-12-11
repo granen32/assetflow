@@ -45,7 +45,7 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public MemberResponse login(LoginRequest request) {
+    public LoginSession login(LoginRequest request) {
         validatePasswordBytes(request.password());
         Member member = members.findByEmail(request.email().trim()).orElse(null);
         String hash = member == null || member.getPasswordHash() == null ? dummyHash : member.getPasswordHash();
@@ -54,8 +54,10 @@ public class AuthService {
         if (!matches || member == null || member.getPasswordHash() == null) {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호를 확인해 주세요.");
         }
-        return MemberResponse.from(member);
+        return new LoginSession(MemberResponse.from(member), member.getAuthVersion());
     }
+
+    public record LoginSession(MemberResponse member, long authVersion) {}
 
     private void validatePasswordBytes(String password) {
         // BCrypt는 글자 수가 아닌 UTF-8 바이트 길이를 제한한다.

@@ -9,9 +9,12 @@
 - 검증 후 현재 Git·공개 검사 확인, 필요한 커밋·push, Render BE와 Vercel FE 배포, 공개 서비스 정상·예외 흐름 확인. 유료 리소스 추가 없음.
 
 ## 상태
-- 설계 확인 대기. DB 변경과 게시판 구현은 확인 후 진행한다.
+- 사용자의 설계 확인 후 V7·게시판·세션 무효화를 구현했다. API 계약 v0.4와 아키텍처 문서를 갱신했다.
 - 기존 사용자 변경: .env.example, frontend/next-env.d.ts 보존.
-- 비밀번호 변경 폼·기존 비밀번호 검사·해시 교체 API 초안 구현. 관련 BE 통합 테스트 2개와 FE typecheck/lint/build, 공개 파일 검사(141개·탐지0) 통과. 세션 버전 도입 전이라 배포하지 않는다.
+- 로컬 BE 42개 테스트와 bootJar를 UTC 환경에서 통과했다(2026-12-11). FE typecheck/lint/build 통과. Next 프록시를 통한 회원·계좌·게시판 CRUD·권한·삭제 이력·비밀번호·다른 기기 차단 HTTP 검증도 통과했다.
+- 기존 CI(2b28690)는 KST 날짜 경계 집계 테스트가 UTC에서 실패했다. DB/JVM 시간대와 무관한 epoch day 집계로 수정하고 같은 테스트를 유지했다. CI에는 별도 PostgreSQL 게시판 DB 검증을 추가했다.
+- 2026-12-11 원격 main=2b28690 확인. Render 기존 live=f6e1dbc, 자동 배포 off. 수정 커밋을 push한 뒤 CI의 H2·PostgreSQL 원장·PostgreSQL 게시판·FE 결과를 확인하고 배포를 준비한다. 아직 새 BE 배포를 시작하지 않았다.
+- 브라우저 도구의 입력 충돌·창 위치 변경 오류로 최종 육안 확인은 완료하지 못했다. 실제 HTTP 흐름과 렌더링 빌드를 검증했다. 로컬 Docker 데몬 미실행으로 실제 PostgreSQL 검증은 CI에서 진행한다.
 - Render의 기존 My Workspace/assetflow-api-glzs 무료 서비스와 main 연결 확인. Vercel 연결 도구에는 대상 프로젝트가 없어 Git 연동 배포 상태와 실제 공개 URL을 대조해야 한다.
 
 ## 예정 API

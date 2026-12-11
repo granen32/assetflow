@@ -1,5 +1,11 @@
 # 아키텍처 이해하기
 
+## 게시판과 비밀번호 변경
+- `board`는 controller/service/repository/domain/dto 계층을 사용합니다. BoardService의 트랜잭션 안에서 게시글 변경과 PostHistory 스냅샷을 함께 저장합니다. BoardPost의 `@Version`과 클라이언트 버전을 검사해 충돌을 409로 처리합니다.
+- `V7__community_and_password_sessions.sql`은 auth_version과 게시글·이력 테이블을 추가하며 기존 회원·계좌·거래는 보존합니다. 게시글 삭제는 deleted_at 표시이며 일반 상세에서 숨깁니다.
+- `/board`는 일반/삭제 이력 목록, 상세, 작성·수정·삭제 확인 모달, 이력 페이지를 제공합니다. 공통 API 클라이언트가 쿠키·CSRF를 처리합니다.
+- 비밀번호 변경은 회원 행 잠금 아래 해시와 auth_version을 함께 변경합니다. SecurityConfig는 JWT 서명·발급자·만료 외에 DB 버전을 검증합니다. TokenService는 비밀번호 검증 시점의 버전을 사용해 변경 경합 중 새 토큰이 잘못 발급되지 않게 합니다.
+
 ## 오류 분석·검증 모듈
 - `diagnostics/controller`는 HTTP·관리자 검증 진입, `service`는 DB ADMIN 등급 확인·조회 조건·실행 제한, `repository`는 JdbcTemplate 기반 보고서 저장·집계를 담당합니다.
 - `ErrorCaptureFilter`는 Security 필터 바깥에서 실제 응답 상태를 관찰해 인증 필터의 401/403과 MVC 400/500을 함께 수집합니다. 수집은 별도 트랜잭션이며 업무 트랜잭션 롤백과 분리합니다.

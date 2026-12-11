@@ -1,5 +1,33 @@
-# FE/BE API 계약 v0.3
+# FE/BE API 계약 v0.4
 Base: `/api/v1`. 브라우저는 Next.js 동일 출처 /api 프록시를 사용합니다. 금액은 십진 문자열(예: `"1234.50"`)이며 Java DTO 내부는 BigDecimal입니다. 기존 숫자 입력도 역직렬화되지만 FE는 문자열만 전송합니다. 응답은 문자열이며 계좌·거래 금액의 소수 2자리를 유지합니다.
+
+## 비밀번호 변경
+
+`PATCH /auth/password`: `{currentPassword,newPassword}`. 인증 쿠키와 CSRF 헤더가 필요하며 성공 시 204와 로그인 쿠키 만료를 반환합니다. 새 비밀번호는 공백 불가·12자 이상·UTF-8 72바이트 이하이며 현재와 같으면 400입니다. 현재 비밀번호 불일치도 400, 비밀번호 없는 데모 회원은 403입니다. 원문 비밀번호를 응답·DTO 문자열에 포함하지 않습니다.
+
+V7의 `members.auth_version`은 초기값 0이고 비밀번호 변경 시 같은 트랜잭션에서 증가합니다. JWT `ver`와 매 요청 DB 값을 비교해 모든 기존 세션을 무효화합니다. 이전에 발급한 ver 없는 JWT는 0으로 해석합니다. 로그인은 비밀번호를 검증한 시점의 버전으로 JWT를 발급해 동시 비밀번호 변경 경합을 차단합니다. 변경 후 새 비밀번호로 다시 로그인해야 합니다. 로그인·비밀번호 변경은 기존 원격 IP당 분당 AUTH_RATE_LIMIT(기본20)을 공유합니다. 로그아웃만 하는 경우의 즉시 토큰 폐기는 여전히 제공하지 않습니다.
+
+## 내부 게시판
+
+로그인 회원은 일반 텍스트 게시판을 조회·작성할 수 있습니다. 작성자는 JWT에서 결정하며 클라이언트 authorId·role을 사용하지 않습니다. 수정·삭제·이력 조회는 작성자 또는 현재 DB 등급 ADMIN만 가능합니다. 모든 변경 요청은 CSRF 검증을 적용합니다.
+
+| Method | 경로 | 입력 | 응답 |
+|---|---|---|---|
+| GET | /board/posts | page=0~10000, deleted=false | BoardPage<BoardItem> |
+| POST | /board/posts | {title,body} | 201 BoardDetail, Location 헤더 |
+| GET | /board/posts/{id} | 없음 | BoardDetail |
+| PATCH | /board/posts/{id} | {title,body,version} | BoardDetail |
+| DELETE | /board/posts/{id} | version 쿼리 필수 | 204 |
+| GET | /board/posts/{id}/history | page=0~10000 | BoardPage<BoardHistory> |
+
+- title: 공백 불가·120자 이하, body: 공백 불가·10000자 이하. 저장 전 양 끝 공백을 제거합니다. HTML은 실행하지 않고 텍스트로 표시합니다.
+- BoardPage<T>: `{content:T[], page, size:20, totalElements, totalPages}`. 게시글·이력 모두 최신 ID 내림차순이며 목록에는 본문을 포함하지 않습니다.
+- BoardItem: `{id,authorId,authorName,title,createdAt,updatedAt,version}`. 시각은 ISO8601입니다.
+- BoardDetail: BoardItem + `{body,canEdit}`. canEdit는 화면 표시용이며 변경 API에서도 서버가 권한을 다시 검사합니다.
+- BoardHistory: `{id,actorId,actorName,action:CREATE|UPDATE|DELETE,title,body,postVersion,occurredAt}`. 작업 당시 제목·본문·버전 스냅샷을 기록하며 표시 이름은 현재 회원 닉네임입니다.
+- 작성·수정·삭제와 이력 INSERT는 같은 트랜잭션입니다. 낙관적 잠금과 입력 version으로 충돌 시 409를 반환하며 실패한 요청의 이력은 남기지 않습니다.
+- 삭제는 소프트 삭제입니다. 일반 목록·상세에서는 숨기고 상세 404를 반환합니다. `deleted=true` 목록은 본인의 삭제 글만, 관리자는 전체 삭제 글을 보여 줍니다. 삭제 후에도 작성자·관리자는 이력에 접근할 수 있습니다. 복구·영구 삭제 API는 제공하지 않습니다.
+- 미인증 401, 권한 없음 403, 없는/삭제된 글 404, 입력 오류 400, 버전 충돌 409입니다.
 
 ## 내부 어드민: 오류 분석·검증
 

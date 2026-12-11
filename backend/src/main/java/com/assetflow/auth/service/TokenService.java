@@ -28,11 +28,16 @@ public class TokenService {
     }
 
     public ResponseCookie loginCookie(Long memberId) {
+        return loginCookie(memberId, jdbc.queryForObject("SELECT auth_version FROM members WHERE id=?", Long.class, memberId));
+    }
+
+    public ResponseCookie loginCookie(Long memberId, long authVersion) {
         Instant now = Instant.now();
         // subject는 인증된 회원의 식별자다. 이메일·비밀번호 등 불필요한 정보는 토큰에 넣지 않는다.
         // JWT는 서명으로 위조를 확인하는 데이터이지, 내용이 암호화된 비밀 저장소가 아니다.
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(ISSUER).subject(memberId.toString())
-                .claim("ver", jdbc.queryForObject("SELECT auth_version FROM members WHERE id=?", Long.class, memberId))
+                // 비밀번호 검증 당시의 버전을 사용한다. 변경 직후 DB 버전을 다시 읽으면 이전 비밀번호로 새 세션을 만들 수 있다.
+                .claim("ver", authVersion)
                 .issuedAt(now).expiresAt(now.plus(LIFETIME)).build();
         String token = encoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();

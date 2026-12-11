@@ -28,6 +28,8 @@ class PasswordChangeIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired MemberRepository members;
     @Autowired PasswordEncoder passwords;
+    @Autowired com.assetflow.auth.service.AuthService auth;
+    @Autowired TokenService tokens;
 
     private MockHttpServletRequestBuilder csrf(MockHttpServletRequestBuilder request) throws Exception {
         var response = mvc.perform(get("/api/v1/auth/csrf")).andReturn().getResponse();
@@ -75,5 +77,13 @@ class PasswordChangeIntegrationTest {
         }
         mvc.perform(csrf(patch("/api/v1/auth/password")).contentType(MediaType.APPLICATION_JSON).content(body("old-password-1234","new-password-1234")))
                 .andExpect(status().isUnauthorized());
+    }
+    @Test void loginVerifiedBeforePasswordChangeCannotMintANewVersionAfterChange() throws Exception {
+        var cookie = register("login-race@example.test");
+        var verified = auth.login(new com.assetflow.auth.dto.LoginRequest("login-race@example.test","old-password-1234"));
+        mvc.perform(csrf(patch("/api/v1/auth/password")).cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+                .content(body("old-password-1234","new-password-1234"))).andExpect(status().isNoContent());
+        var lateCookie = MockCookie.parse(tokens.loginCookie(verified.member().id(),verified.authVersion()).toString());
+        mvc.perform(get("/api/v1/auth/me").cookie(lateCookie)).andExpect(status().isUnauthorized());
     }
 }

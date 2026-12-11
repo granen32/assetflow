@@ -59,8 +59,9 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<MemberResponse> login(@Valid @RequestBody LoginRequest request) {
-        MemberResponse member = auth.login(request);
-        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, tokens.loginCookie(member.id()).toString()).body(member);
+        AuthService.LoginSession session = auth.login(request);
+        MemberResponse member = session.member();
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, tokens.loginCookie(member.id(), session.authVersion()).toString()).body(member);
     }
 
     @PostMapping("/logout")

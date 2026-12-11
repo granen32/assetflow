@@ -54,12 +54,13 @@ public class ReportRepository {
         Timestamp latest = jdbc.queryForObject("SELECT MAX(occurred_at) FROM error_events" + where, Timestamp.class, args.toArray());
         long total = counts.stream().mapToLong(Count::count).sum();
         // 페이지 목록 대신 같은 필터의 전체 데이터를 DB에서 일별 집계한다.
-        String day = "CAST(occurred_at AT TIME ZONE 'Asia/Seoul' AS DATE)";
+        // KST의 날짜를 epoch day로 집계해 DB/JVM의 기본 시간대와 DATE 변환 차이를 피한다.
+        String day = "FLOOR((EXTRACT(EPOCH FROM occurred_at) + 32400) / 86400)";
         List<Daily> grouped = jdbc.query("SELECT " + day + " AS report_day, "
                 + "SUM(CASE WHEN test_run_id IS NULL THEN 1 ELSE 0 END) AS actual_count, "
                 + "SUM(CASE WHEN test_run_id IS NOT NULL THEN 1 ELSE 0 END) AS test_count FROM error_events"
                 + where + " GROUP BY " + day + " ORDER BY report_day",
-                (rs, n) -> new Daily(rs.getDate("report_day").toLocalDate().toString(), rs.getLong("actual_count"), rs.getLong("test_count")), args.toArray());
+                (rs, n) -> new Daily(java.time.LocalDate.ofEpochDay(rs.getLong("report_day")).toString(), rs.getLong("actual_count"), rs.getLong("test_count")), args.toArray());
         var byDate = grouped.stream().collect(java.util.stream.Collectors.toMap(Daily::date, d -> d));
         var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
         List<Daily> daily = java.util.stream.IntStream.rangeClosed(0, days)
