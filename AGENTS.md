@@ -14,7 +14,8 @@
 - Entity를 HTTP 응답으로 직접 반환하지 않는다. 금액은 `BigDecimal`을 사용한다.
 - 필드 주입 대신 생성자 주입. JPA 연관관계는 기본적으로 LAZY를 명시한다.
 - DB 스키마는 `db/migration/V*__*.sql`로 변경하고 `ddl-auto=validate`를 유지한다.
-- FE API 함수는 `frontend/src/lib/api.ts`에 모은다.
+- FE 화면은 `frontend/src/feature/<기능>/`, 내부 상태·이벤트·Query/Mutation 훅은 해당 기능의 `controller/`에 둔다.
+- FE API 호출은 각 feature 최상위의 화면별 `*.api.ts`에 분리하고, 공통 HTTP·Query 설정·UI·유틸은 `frontend/src/core/`에 둔다. core는 feature를 참조하지 않는다.
 - API 변경 시 BE DTO, FE 타입, API 계약 문서를 함께 수정한다.
 
 ## 작업 절차
