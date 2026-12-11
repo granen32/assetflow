@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decimal, formatMoney, minor, sumMoney, validAmount } from '../src/lib/money.ts';
+import { decimal, formatMoney, minor, sumMoney, validAmount } from '../src/core/utils/money.ts';
 test('소수와 큰 금액을 정수 단위로 정확히 계산한다', () => {
   assert.equal(sumMoney(['0.10', '0.20']), '0.30');
   assert.equal(sumMoney(['99999999999999999.99', '0.01']), '100000000000000000.00');

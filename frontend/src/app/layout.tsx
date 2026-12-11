@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Providers from "@/core/query/QueryProvider";
 import "./globals.css";
-import "./ledger.css";
+
 
 export const metadata: Metadata = {
   title: "AssetFlow — 나의 자산 관리",
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body>{children}</body></html>;
+  return <html lang="ko"><body><Providers>{children}</Providers></body></html>;
 }

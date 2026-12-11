@@ -50,6 +50,8 @@ backend/    Java 21 · Spring Boot 3.5 · JPA · Flyway
 docs/       API 계약 · 설계 결정 · 검증 · 배포 안내
 ```
 
+프론트 화면은 `frontend/src/feature/<기능>`, 상태·검증·이벤트·TanStack Query 훅은 각 기능의 `controller/`에 둡니다. API 호출은 feature 최상위의 화면별 `*.api.ts`, 공통 HTTP·Query 설정·UI·유틸은 `src/core/`에 있습니다. [프론트 구조](docs/architecture.md)를 참고하세요.
+
 금액은 Java BigDecimal / DB NUMERIC(19,2) / JSON 문자열이며 FE는 BigInt 최소 단위로 합산합니다. 거래 소유자는 JWT의 회원 ID와 계좌 소유자로 확인합니다. 서비스가 계좌를 ID 오름차순으로 잠근 상태에서 잔액 검사와 거래 저장을 수행합니다. 이체 두 건과 요청 기록은 하나의 트랜잭션으로 commit/rollback합니다.
 
 ## 로컬 실행
@@ -80,6 +82,8 @@ JWT 키는 출력·커밋하지 않습니다. 백엔드를 재시작할 때 키�
 npm run typecheck
 npm run lint
 npm run test:money
+npm run test:api
+npm run test:query
 npm run build
 ```
 실제 PostgreSQL 잠금·롤백 검증과 배포 순서는 [배포 안내](docs/deployment.md)를 참고하세요. 검사 실행과 통과 여부는 [검증 기록](docs/verification.md)에 구분해서 남깁니다.

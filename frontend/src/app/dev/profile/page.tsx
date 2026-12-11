@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import ProfileEditor from "@/components/ProfileEditor";
+import ProfileEditor from "@/feature/auth/components/ProfileEditor";
 export default function Preview() {
  const [open, setOpen] = useState(true);
  const [fail, setFail] = useState(false);
