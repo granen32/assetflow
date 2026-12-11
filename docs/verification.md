@@ -1,5 +1,14 @@
 # 로컬 검증 기록
 
+## 비밀번호·게시판 배포 검증 (2026-12-11)
+
+- 소스 fc20ad36608cd25d7f5e9a76861b618a784695fa: UTC 환경 전체 42개 테스트·bootJar 통과. 로그인 검증 후 비밀번호가 바뀌는 경합을 회귀 테스트로 차단하고, KST 집계는 epoch day로 계산해 UTC CI 실패를 해결했다.
+- GitHub Verify 48680297301 success: H2 전체, PostgreSQL 원장, 별도 assetflow_board_test의 게시판·권한, FE typecheck/lint/test:money/build 모두 통과.
+- Vercel assetflow-portfolio DuQNfn82pZBz8eX2CwtRPcNBcTTk success, Render dep-dcdk53ek1f9s738t10gg live. 둘 다 fc20ad3 소스를 확인했다.
+- Neon production V4→V7 후 회원7·계좌14·거래19건 유지. 공개 주소에서 검증용 회원 2명과 가상 계좌1개를 추가해 계좌 흐름·게시판 CRUD/이력/권한/409·CSRF403·비밀번호 변경/다른 기기401/새 비밀번호 로그인200을 확인했다. 검증 후 회원9·계좌15·거래19, 검증 글은 소프트 삭제돼 이력3건만 보관한다.
+- 운영 마스터 계정은 아직 생성하지 않았다. 관리자 수정·삭제와 권한 회수는 CI·로컬에서 검증했고 공개 HTTP 검증의 작성자/타인 권한과 구분한다. 화면 육안 확인은 브라우저 입력 충돌·창 위치 변경 오류로 미완료다.
+- 공개 파일 검사152개 탐지0, diff 공백 검사 통과. 완전한 침투시험·부하 시험은 하지 않았다. 상세 API와 작업 상태는 api-contract.md와 community-plan.md 참고.
+
 ## 로컬 Git 이력 동기화 (2026-12-03)
 
 - 동기화 전 로컬 main은a50719b였고8bea5cc를 포함했다. 실제 GitHub main은7c5a6d7이었다. 앱 코드·README·배포 설정은 동일했고 PLAN/verification의 최종 기록만 차이가 있었다.
