@@ -1,6 +1,8 @@
 # FE/BE API 계약 v0.4
 Base: `/api/v1`. 브라우저는 Next.js 동일 출처 /api 프록시를 사용합니다. 금액은 십진 문자열(예: `"1234.50"`)이며 Java DTO 내부는 BigDecimal입니다. 기존 숫자 입력도 역직렬화되지만 FE는 문자열만 전송합니다. 응답은 문자열이며 계좌·거래 금액의 소수 2자리를 유지합니다.
 
+FE 호출 구현은 `frontend/src/feature/<기능>/*.api.ts`, 응답 타입은 각 기능의 `types.ts`, 공통 쿠키·CSRF·취소·오류 처리는 `frontend/src/core/api/http.ts`에 있습니다. 각 기능의 `controller/`에서 TanStack Query로 사용합니다. HTTP 계약은 기존과 같습니다.
+
 ## 비밀번호 변경
 
 `PATCH /auth/password`: `{currentPassword,newPassword}`. 인증 쿠키와 CSRF 헤더가 필요하며 성공 시 204와 로그인 쿠키 만료를 반환합니다. 새 비밀번호는 공백 불가·12자 이상·UTF-8 72바이트 이하이며 현재와 같으면 400입니다. 현재 비밀번호 불일치도 400, 비밀번호 없는 데모 회원은 403입니다. 원문 비밀번호를 응답·DTO 문자열에 포함하지 않습니다.

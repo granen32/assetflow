@@ -1,5 +1,7 @@
 # Git 브랜치와 환경 전략
 
+2026-12-11 운영 연결 전환 완료: 실제 Vercel Production Branch와 Render 서비스 Branch를 `prod`로 저장하고 재조회했다. Render 자동 배포는 off 유지. 운영 BE 직접·FE 프록시 health 모두 200. 아래 전환 체크는 재설정 안내이며 말미의 미완료 기록은 이전 시도다. 별도 dev/staging 서버·DB 프로비저닝은 아직 수행하지 않았다.
+
 `feature/* → dev → staging → prod` 순서로 PR을 통해 승격한다.
 
 | 브랜치 | 목적 | 검증 / 배포 |
@@ -42,3 +44,5 @@ GitHub에서 `feature/board-search → dev`, 기능 통합 후 `dev → staging`
 4. 격리 API/DB 준비 후 Vercel Preview에 브랜치별 `ASSETFLOW_PREVIEW_API_ORIGIN`을 설정하고 해당 브랜치를 재배포한다.
 
 실제 적용 결과는 `docs/PLAN.md`의 최신 브랜치 구성 기록을 기준으로 한다.
+
+2026-12-11 적용: `dev`, `staging`, `prod` 원격 생성 완료(b5b409e), 기본 브랜치 `dev`. 세 브랜치의 PR·필수 검사·관리자 포함 보호와 강제 push·삭제 방지 적용을 API로 확인했다. 실제 Vercel/Render 서비스의 `main → prod` 전환은 접근 도구 제약으로 미완료이며 위 1·2번 설정이 남아 있다.

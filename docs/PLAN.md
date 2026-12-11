@@ -1,9 +1,12 @@
 # 포트폴리오 완성 계획
 
 ## 브랜치 전략 구성 (2026-12-11)
+- 운영 연결 완료: 사용자 Render 재로그인 후 네이티브 Chrome으로 Render 서비스 Branch와 Vercel Production Branch를 `prod`로 저장했다. Vercel은 새로고침 후 `Every commit pushed to the prod branch`와 입력값 prod를 확인했고, Render는 API 재조회 branch=prod/autoDeploy=no를 확인했다. BE 직접 및 FE 프록시 `/api/v1/health` 모두 HTTP 200. 아래 접근 실패 기록은 이전 시도다. 이번에는 브랜치 설정만 변경했으며 새 배포를 수동 실행하지 않았다. dev/staging 별도 서버·DB는 여전히 미생성이다.
+- 운영 연결 후속 재시도: 사용자 추가 승인 후에도 Vercel 프로젝트 ID/team 조회는 404, 네이티브 브라우저는 pipe unavailable이다. Render 재조회는 branch=main, autoDeploy=no다. 실제 운영 브랜치 전환은 수행하지 못했으며 인증된 대시보드 접근 복구가 필요하다. 별도 FE 리팩터링 변경은 보존했다.
 - 요청: `prod` 운영, `staging` 운영 후보 검증, `dev` 개발 통합. 기존 `main`은 이력 보존.
 - 구현: PR 승격 정책 검사와 회귀 테스트, CI 읽기 권한·중복 실행 취소, Render YAML의 prod 지정, 격리 API 없을 때 Preview 생략 및 운영 API 연결 거절, `docs/branch-strategy.md`.
-- 진행: 로컬 정책 테스트 3개 통과. FE 검사와 원격 브랜치·보호 설정 확인 중.
+- 완료: b5b409e를 dev/staging/prod에 원격 생성했다. 기본 브랜치 dev, 세 브랜치 모두 관리자 포함 PR과 branch-policy/backend/frontend 필수 검사, 최신 base 요구, force push·삭제 금지를 GitHub API 재조회로 확인했다. main은 fc20ad3 보존.
+- 검증: 정책 테스트 3개, FE typecheck/lint/build 통과. Preview 빌드 생략 조건 3개와 설정의 격리 검증 4개 통과. 소스 공개 검사156개 탐지0. 원격 CI dev 48716049991, prod 48716050300, staging 48716050705 모두 success. BE 소스 변경이 없어 로컬 BE 테스트는 반복하지 않았다.
 - 장애: Vercel 연결 도구는 기존 프로젝트를 ID·team 지정해도 404, 로컬 CLI 인증 없음. Render 도구에는 기존 서비스 브랜치 변경 기능이 없고 네이티브 브라우저 연결도 불가. 실제 서비스 연결 전환은 아직 완료되지 않았다.
 - 다음: 원격 브랜치 생성·보호 확인, CI 확인. 연결 도구 복구 후 Vercel Production Branch와 Render Branch를 prod로 변경하고 재조회한다. dev/staging API·DB는 미생성, 운영 DB 연결 테스트는 금지한다.
 
