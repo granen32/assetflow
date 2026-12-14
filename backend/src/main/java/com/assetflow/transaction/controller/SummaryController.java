@@ -12,4 +12,9 @@ public class SummaryController {
     public SummaryService.MonthlySummary monthly(@AuthenticationPrincipal Jwt jwt, @RequestParam String month) {
         return service.monthly(Long.valueOf(jwt.getSubject()), month);
     }
+
+    @GetMapping("/trend")
+    public SummaryService.Trend trend(@AuthenticationPrincipal Jwt jwt, @RequestParam String month) {
+        return service.trend(Long.valueOf(jwt.getSubject()), month);
+    }
 }

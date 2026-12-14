@@ -6,3 +6,4 @@ export type TransactionPage = { content: Transaction[]; page: number; size: numb
 export type TransferInput = { fromAccountId: number; toAccountId: number; amount: string; occurredAt: string; memo: string };
 export type Transfer = { transferId: string; outgoing: Transaction; incoming: Transaction };
 export type MonthlySummary = { month: string; income: string; expense: string; net: string; timezone: string };
+export type CashflowTrend = { baseline: MonthlySummary; months: MonthlySummary[] };
