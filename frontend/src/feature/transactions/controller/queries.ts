@@ -22,8 +22,8 @@ export function useLedger(memberId: number, accountId: number | undefined, page:
     enabled: accountId !== undefined,
   });
   const summary = useQuery({
-    queryKey: [...ledgerKey(memberId), "monthly", month],
-    queryFn: ({ signal }) => summaryApi.monthly(month, signal),
+    queryKey: [...ledgerKey(memberId), "trend", month],
+    queryFn: ({ signal }) => summaryApi.trend(month, signal),
     enabled: /^\d{4}-\d{2}$/.test(month),
   });
   const save = useMutation({

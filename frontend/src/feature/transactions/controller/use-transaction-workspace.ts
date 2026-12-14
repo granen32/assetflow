@@ -3,7 +3,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Account } from "@/feature/accounts/types";
 import type { Transaction, Transfer } from "@/feature/transactions/types";
 import { useLedger } from "./queries";
-import { minor, validAmount } from "@/core/utils/money";
+import { validAmount } from "@/core/utils/money";
 
 export type TransactionWorkspaceProps = { accounts: Account[]; memberId: number };
 
@@ -86,9 +86,5 @@ export function useTransactionWorkspace({ accounts, memberId }: TransactionWorks
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : "저장에 실패했습니다. 같은 입력으로 재시도할 수 있습니다."); }
     finally { sending.current = false; if (alive.current) setBusy(false); }
   }
-  const income = summary ? minor(summary.income) : 0n, expense = summary ? minor(summary.expense) : 0n;
-  const largest = income > expense ? income : expense;
-  const percentage = (value: bigint) => largest === 0n ? 0 : Number(value * 100n / largest);
-
-  return { eligible, setSelection, account, accountId, page, setPage, month, setMonth, ledger, result, summary, loading, error, setError, notice, mode, setMode, editing, transferEditing, type, setType, amount, setAmount, occurredAt, setOccurredAt, memo, setMemo, destination, setDestination, busy, pending, open, edit, save, income, expense, percentage };
+  return { eligible, setSelection, account, accountId, page, setPage, month, setMonth, ledger, result, summary, loading, error, setError, notice, mode, setMode, editing, transferEditing, type, setType, amount, setAmount, occurredAt, setOccurredAt, memo, setMemo, destination, setDestination, busy, pending, open, edit, save };
 }

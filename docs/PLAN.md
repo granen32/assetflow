@@ -1,5 +1,10 @@
 # 포트폴리오 완성 계획
 
+## feature/feupdate 운영 승격 완료 (2026-12-11)
+- 원격 PR #1(feature/feupdate→dev), #2(dev→staging)와 통과 CI를 확인한 뒤 #3(staging→prod)을 생성하고 필수 검사 성공 후 병합했다. prod=530e473, 세 원격 브랜치 FE/BE 소스 트리 동일 확인.
+- prod CI 48725241388 success, Vercel FRUKA7LjcQw1W17AZ4ZqzWT5h7HC Production Ready, Render dep-dcdp46t9fdbs73aebqkg live. 공개 API smoke PASS 및 BE/FE health200. 상세는 docs/feupdate-release.md.
+- dev/staging 별도 서버·DB는 미구성으로, 해당 두 환경은 브랜치 반영·CI 완료이며 별도 사이트 배포는 아니다. 마스터·기존 사용자 데이터는 보존하고 검증용 데이터만 추가했다. 이번 배포 기록은 로컬 문서로 남겼으며 별도 문서 커밋은 하지 않았다.
+
 ## 브랜치 전략 구성 (2026-12-11)
 - 운영 연결 완료: 사용자 Render 재로그인 후 네이티브 Chrome으로 Render 서비스 Branch와 Vercel Production Branch를 `prod`로 저장했다. Vercel은 새로고침 후 `Every commit pushed to the prod branch`와 입력값 prod를 확인했고, Render는 API 재조회 branch=prod/autoDeploy=no를 확인했다. BE 직접 및 FE 프록시 `/api/v1/health` 모두 HTTP 200. 아래 접근 실패 기록은 이전 시도다. 이번에는 브랜치 설정만 변경했으며 새 배포를 수동 실행하지 않았다. dev/staging 별도 서버·DB는 여전히 미생성이다.
 - 운영 연결 후속 재시도: 사용자 추가 승인 후에도 Vercel 프로젝트 ID/team 조회는 404, 네이티브 브라우저는 pipe unavailable이다. Render 재조회는 branch=main, autoDeploy=no다. 실제 운영 브랜치 전환은 수행하지 못했으며 인증된 대시보드 접근 복구가 필요하다. 별도 FE 리팩터링 변경은 보존했다.
