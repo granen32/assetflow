@@ -5,6 +5,22 @@ import { transactionsApi } from '../src/feature/transactions/transactions.api.ts
 import { accountsApi } from '../src/feature/accounts/accounts.api.ts';
 import { reportsApi } from '../src/feature/diagnostics/error-reports.api.ts';
 import { sessionApi } from '../src/feature/auth/session.api.ts';
+import { summaryApi } from '../src/feature/transactions/summary.api.ts';
+
+test('월별 추이는 기준 월만 보내고 조회 취소와 문자열 금액을 유지한다', async t => {
+  const payload = { baseline: { month: '2025-12' }, months: [{ month: '2026-01', net: '99999999999999999.99' }] };
+  const controller = new AbortController();
+  let signal;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/api/v1/summary/trend?month=2026-12');
+    assert.equal(options.credentials, 'same-origin');
+    signal = options.signal;
+    return json(payload);
+  });
+  assert.deepEqual(await summaryApi.trend('2026-12', controller.signal), payload);
+  controller.abort();
+  assert.equal(signal.aborted, true);
+});
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', ...headers },

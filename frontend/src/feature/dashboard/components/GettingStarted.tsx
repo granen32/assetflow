@@ -17,8 +17,8 @@ export default function GettingStarted() {
         <p>금액과 발생 일시를 기록하면 잔액에 반영됩니다.</p>
       </li>
       <li>
-        <strong>이체하고 월별 흐름을 확인하세요</strong>
-        <p>이체는 총자산을 바꾸지 않으며 수입·지출 집계에서 제외합니다.</p>
+        <strong>월별 수입과 지출을 비교하세요</strong>
+        <p>6개월 또는 12개월 그래프에서 한 달을 선택해 전월과 비교하세요. 계좌 간 이체는 제외합니다.</p>
       </li>
     </ol>
   </section>);

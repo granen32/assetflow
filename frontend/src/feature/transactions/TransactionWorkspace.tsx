@@ -14,9 +14,6 @@ export default function TransactionWorkspace(props: TransactionWorkspaceProps) {
       queryError={workspace.ledger.summary.error}
       onRetry={() => { void workspace.ledger.summary.refetch(); }}
       summary={workspace.summary}
-      income={workspace.income}
-      expense={workspace.expense}
-      percentage={workspace.percentage}
     />
     <TransactionList
       eligible={workspace.eligible}

@@ -45,6 +45,7 @@ class LedgerIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired MockMvc mvc;
     @Autowired TokenService tokens;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
     @Value("${spring.datasource.url}") String databaseUrl;
     Long owner;
@@ -151,6 +152,47 @@ class LedgerIntegrationTest {
             assertThat(transactions.count()).isEqualTo(4);
         } finally { executor.shutdownNow(); }
     }
+    @Test
+    void trendUsesSeoulCalendarAndOnlyTheOwnersKrwCashflow() throws Exception {
+        Long other = members.saveAndFlush(new Member("other@example.com", "다른 회원")).getId();
+        Long foreign = accounts.saveAndFlush(new Account(members.findById(owner).orElseThrow(),
+                "외화", AccountType.CHECKING, BigDecimal.ZERO, "USD")).getId();
+        var jan = Instant.parse("2025-12-31T15:00:00Z");
+        addEntry(account, TransactionType.INCOME, "21.30", jan.minusSeconds(1));
+        addEntry(account, TransactionType.EXPENSE, "10.05", jan);
+        addEntry(makeAccount(other, "0.00"), TransactionType.INCOME, "999", jan);
+        // 신규 외화 거래는 도메인에서 거부한다. 기존 외화 데이터가 있더라도 원화 집계에서 제외되는지 확인한다.
+        jdbc.update("""
+                INSERT INTO financial_transactions(account_id, type, amount, occurred_at, created_at)
+                VALUES (?, 'INCOME', 999, ?, CURRENT_TIMESTAMP)
+                """, foreign, jan.atOffset(java.time.ZoneOffset.UTC));
+        addEntry(account, TransactionType.INCOME, "999", Instant.parse("2026-12-31T15:00:00Z"));
+        ledger.transfer(owner, UUID.randomUUID(), new TransferRequest(account,
+                makeAccount(owner, "0.00"), new BigDecimal("5.00"), now, "자금 이동"));
+        ledger.create(owner, account, UUID.randomUUID(), request(TransactionType.INCOME, "120.15"));
+
+        String url = "/api/v1/summary/trend";
+        Cookie cookie = new Cookie(TokenService.COOKIE_NAME, tokens.loginCookie(owner).getValue());
+        mvc.perform(get(url).param("month", "2026-12")).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).cookie(cookie).param("month", "2026-13")).andExpect(status().isBadRequest());
+        mvc.perform(get(url).cookie(cookie).param("month", "2026-12")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.baseline.month").value("2025-12"))
+                .andExpect(jsonPath("$.baseline.income").value("21.30"))
+                .andExpect(jsonPath("$.months.length()").value(12))
+                .andExpect(jsonPath("$.months[0].month").value("2026-01"))
+                .andExpect(jsonPath("$.months[0].net").value("-10.05"))
+                .andExpect(jsonPath("$.months[1].income").value("0.00"))
+                .andExpect(jsonPath("$.months[11].income").value("120.15"))
+                .andExpect(jsonPath("$.months[11].expense").value("0.00"));
+        assertThat(summaries.trend(owner, "2026-12").months().getLast())
+                .isEqualTo(summaries.monthly(owner, "2026-12"));
+    }
+
+    private void addEntry(Long id, TransactionType type, String amount, Instant at) {
+        transactions.saveAndFlush(new com.assetflow.transaction.domain.FinancialTransaction(
+                accounts.findById(id).orElseThrow(), type, new BigDecimal(amount), at, "집계", null));
+    }
+
     @Test
     void demoCreatesIndependentVisitors() throws Exception {
         var first = mvc.perform(withCsrf(post("/api/v1/auth/demo"))).andExpect(status().isCreated()).andReturn().getResponse();
