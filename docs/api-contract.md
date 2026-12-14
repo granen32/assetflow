@@ -99,11 +99,17 @@ balance는 초기 잔액 + 수입 + 이체입금 - 지출 - 이체출금입니�
 | GET | /transfers/{transferId} | 없음 | Transfer |
 | PATCH | /transfers/{transferId} | {amount, occurredAt, memo?, outgoingVersion, incomingVersion} | Transfer |
 | GET | /summary/monthly?month=2026-12 | 없음 | MonthlySummary |
+| GET | /summary/trend?month=2026-12 | 없음 | {baseline: MonthlySummary, months: MonthlySummary[]} |
 
 Transaction: `{id, accountId, type, amount: string, occurredAt, memo: string|null, transferId: UUID|null, createdAt, version}`.
 TransactionPage: `{content: Transaction[], page, size, totalElements, totalPages}`. page는 0부터 시작, size 최대100, 발생시각 내림차순 후 ID 내림차순. 없는 본인 계좌·타인 계좌는 404, 본인 빈 계좌는 빈 content입니다.
 Transfer: `{transferId, outgoing: Transaction, incoming: Transaction}`.
 MonthlySummary: `{month, income: string, expense: string, net: string, timezone: "Asia/Seoul"}`. 이체 제외, 월 시작 포함/다음 월 시작 제외.
+
+월별 추이의 `month`는 조회 마지막 달입니다. 예를 들어 `2026-12`는 2026년 1~12월을 오래된 순서로 반환하고, 첫 달의 전월 비교를 위해 2025년 12월을 `baseline`에 담습니다.
+로그인 회원의 모든 KRW 계좌에서 수입과 지출만 한 번에 합산합니다. 거래가 없는 달도 금액을 `"0.00"`으로 채웁니다.
+화면에서는 마지막 6개월 또는 12개월을 선택합니다. 월을 누르면 해당 월과 바로 전 달의 차이를 표시하며 추가 요청을 보내지 않습니다.
+인증 누락은 401, 월 누락 또는 형식·범위 오류(YYYY-MM, 0002-01~9999-12)는 400입니다.
 
 - amount > 0, 정수17자리/소수2자리. 임의 반올림하지 않습니다.
 - occurredAt은 offset을 포함한 ISO8601 시각. memo는 500자 이하입니다.
